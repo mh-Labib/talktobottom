@@ -13,16 +13,10 @@ const PORT = process.env.PORT || 3000;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'store.json');
 const MAX_MSG = 1000;
 
-// ---------- one-time photo: PREMIUM-ONLY, locked by default ----------
-// Labib's rule: photo sharing stays LOCKED for the public until he says to
-// open it. Server-side enforcement (client UI lock alone is not enough):
-//   PREMIUM_PHOTO=1        -> feature exists, but only for premium users
-//   PREMIUM_TOKEN=<secret> -> clients presenting this token are premium
-//   PREMIUM_PHOTO_FREE=1   -> Labib opened it: everyone may use it
-// With none of these set (default), every photo event is rejected.
-const PREMIUM_PHOTO = process.env.PREMIUM_PHOTO === '1';
-const PREMIUM_PHOTO_FREE = process.env.PREMIUM_PHOTO_FREE === '1';
-const PREMIUM_TOKEN = process.env.PREMIUM_TOKEN || '';
+// ---------- one-time photo: FREE for everyone (Labib unlocked it) ----------
+// Safety stays: one view only, 5-min TTL, size/format/rate limits, reportable.
+// Emergency off-switch if abuse appears: PHOTO_DISABLED=1 rejects all photos.
+const PHOTO_DISABLED = process.env.PHOTO_DISABLED === '1';
 const MAX_PHOTO_B64 = 900 * 1024; // ~675KB image after base64
 const PHOTO_TTL_MS = 5 * 60 * 1000;
 const pendingPhotos = new Map(); // photoId -> {from, to, dataUrl, at, timer}
@@ -131,12 +125,8 @@ io.on('connection', (socket) => {
   socket.data.hash = hash(deviceId); // only the hash is ever stored
   socket.data.lastMsg = 0;
   socket.data.lastPhoto = 0;
-  socket.data.premium = PREMIUM_PHOTO_FREE ||
-    (PREMIUM_PHOTO && PREMIUM_TOKEN && auth.premiumToken === PREMIUM_TOKEN);
-  socket.emit('features', {
-    premiumPhoto: PREMIUM_PHOTO || PREMIUM_PHOTO_FREE, // feature exists at all
-    canPhoto: !!socket.data.premium,                    // this user may use it
-  });
+  socket.data.canPhoto = !PHOTO_DISABLED;
+  socket.emit('features', { premiumPhoto: false, canPhoto: socket.data.canPhoto });
   broadcastOnline();
 
   socket.on('find', ({ scope } = {}) => {
@@ -178,10 +168,10 @@ io.on('connection', (socket) => {
     io.to(pid).emit('reaction', { msgId: String(msgId || '').slice(0, 40), emoji });
   });
 
-  // ----- one-time photo (premium only, locked by default) -----
+  // ----- one-time photo (free for all; safety limits below) -----
   socket.on('photo', ({ dataUrl } = {}) => {
     const pid = partnerOf.get(socket.id);
-    if (!socket.data.premium) { socket.emit('photoLocked'); return; }
+    if (!socket.data.canPhoto) { socket.emit('photoLocked'); return; }
     if (!pid || typeof dataUrl !== 'string') return;
     if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
       socket.emit('system', 'Shudhu chhobi pathano jabe.'); return;
