@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>talktobottom — Talk to one random stranger</title>
+<meta name="description" content="Anonymous random text chat. Text only, no signup, zero history. Save a stranger with a name and recognise them if you meet again.">
+<style>
+:root{--bg:#0b100e;--card:#151d19;--card2:#1b2620;--text:#eef4f0;--muted:#93a69b;--accent:#4cc38a;--accent2:#ff6b7a;--bubble-me:#3d9d74;--bubble-them:#202b25;--border:#26332c}
+body.light{--bg:#eef3f0;--card:#fff;--card2:#f2f7f4;--text:#14201a;--muted:#5c6f64;--bubble-them:#e6eee9;--border:#d7e2db}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);background-image:radial-gradient(var(--border) 1px,transparent 1px);background-size:22px 22px;color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+.screen{display:none;width:100%;max-width:560px;padding:20px 16px;flex:1;flex-direction:column}
+.screen.active{display:flex}
+.card{background:var(--card);border:1px solid var(--border);border-radius:26px;padding:30px 26px;margin:auto 0}
+.logo{display:flex;gap:0;margin-bottom:14px}.logo i{width:34px;height:34px;border-radius:50%;display:block}.logo i:first-child{background:var(--accent)}.logo i:last-child{background:var(--accent2);margin-left:-13px}
+.brand{color:var(--muted);font-weight:700;margin-bottom:14px}
+h1{font-size:clamp(32px,8vw,46px);line-height:1.12;letter-spacing:-.5px}
+.sub{color:var(--muted);font-size:18px;margin:14px 0}
+.online{color:var(--muted);margin:10px 0 20px}.online b{color:var(--text)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:6px}
+.btn{background:var(--accent);color:#08130d;border:0;border-radius:999px;padding:17px 26px;font-size:18px;font-weight:800;cursor:pointer;width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);color:var(--accent);border-radius:999px;padding:6px 14px;font-weight:700;margin:18px auto 10px}
+.center{text-align:center}.checks{color:var(--muted);line-height:1.9;font-size:15px}
+.fine{color:var(--muted);font-size:14px;line-height:1.6;margin-top:16px;text-align:center}
+footer{padding:14px;color:var(--muted);font-size:14px}footer a{color:var(--muted)}
+.topbar{display:flex;justify-content:space-between;width:100%;max-width:560px;padding:14px 16px 0}
+.iconbtn{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:6px}
+.rule{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.tag{background:var(--card2);color:var(--accent);font-weight:800;font-size:12px;border-radius:7px;padding:3px 8px;white-space:nowrap}
+.choice{display:flex;gap:10px;margin:14px 0}
+.choice button{flex:1;padding:15px;border-radius:14px;border:1.5px solid var(--border);background:var(--card2);color:var(--text);font-weight:700;font-size:16px;cursor:pointer}
+.choice button.sel{border-color:var(--accent)}
+.agree{display:flex;gap:12px;align-items:center;background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:15px;margin:14px 0;cursor:pointer}
+.agree input{width:22px;height:22px;accent-color:var(--accent)}
+/* chat */
+#chatScreen{max-width:760px;padding:0;height:100dvh}
+.chathead{margin:14px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px 18px;display:flex;align-items:center;gap:12px;position:relative}
+.chathead .logo{margin:0}.chathead .logo i{width:24px;height:24px}
+.chathead h2{font-size:17px}.chathead .online{margin:0;font-size:13px}
+.menu{position:absolute;right:12px;top:64px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:8px;min-width:230px;display:none;z-index:20;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.menu.open{display:block}
+.menu button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--text);padding:12px;border-radius:10px;font-size:16px;cursor:pointer;text-align:left}
+.menu button:hover{background:var(--card2)}.menu .danger{color:var(--accent2)}
+.switch{width:46px;height:26px;border-radius:999px;background:var(--border);position:relative;flex:none}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--accent)}.switch.on::after{left:23px}
+#banner{display:none;margin:0 14px 8px;background:linear-gradient(90deg,#173d2a,#1d2b3a);border:1px solid var(--accent);color:#dff5e8;border-radius:14px;padding:12px 16px;font-size:15px}
+body.light #banner{background:#e2f4ea;color:#123626}
+#msgs{flex:1;overflow-y:auto;padding:10px 18px;display:flex;flex-direction:column;gap:8px}
+.sys{align-self:center;color:var(--muted);font-size:14px;text-align:center;margin:8px 0}
+.bubble{max-width:78%;padding:11px 16px;border-radius:20px;font-size:16px;line-height:1.45;word-wrap:break-word;cursor:pointer}
+.bubble.me{align-self:flex-end;background:var(--bubble-me);color:#06130c;border-bottom-right-radius:6px}
+.bubble.them{align-self:flex-start;background:var(--bubble-them);border-bottom-left-radius:6px}
+.quote{display:block;background:rgba(0,0,0,.18);border-left:3px solid var(--accent);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:6px;opacity:.9}
+.seen{align-self:flex-end;color:var(--accent);font-size:12px}
+#typing{color:var(--muted);font-size:14px;padding:2px 20px;min-height:22px}
+#replyBar{display:none;margin:0 14px;background:var(--card2);border-left:3px solid var(--accent);border-radius:10px;padding:9px 14px;color:var(--muted);font-size:14px;justify-content:space-between;gap:10px}
+.composer{display:flex;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));align-items:center}
+#nextBtn{background:#fff;color:#111;border:0;border-radius:999px;padding:14px 22px;font-weight:800;font-size:16px;cursor:pointer}
+body.light #nextBtn{background:#14201a;color:#fff}
+#msgInput{flex:1;background:var(--card);border:1.5px solid var(--border);color:var(--text);border-radius:999px;padding:14px 20px;font-size:16px;outline:none}
+#msgInput:focus{border-color:var(--accent)}
+#sendBtn{background:var(--accent);border:0;width:50px;height:50px;border-radius:50%;font-size:20px;cursor:pointer;color:#08130d;flex:none}
+#saveBtn{background:var(--card2);border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal.open{display:flex}
+.modal .box{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:26px;width:100%;max-width:420px}
+.modal h3{margin-bottom:8px}.modal p{color:var(--muted);margin-bottom:16px;line-height:1.55}
+.modal input{width:100%;background:var(--card2);border:1.5px solid var(--border);color:var(--text);border-radius:12px;padding:13px 16px;font-size:16px;margin-bottom:14px;outline:none}
+.row{display:flex;gap:10px}.row .btn{flex:1;padding:13px}
+.savedItem{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:15px 17px;margin-bottom:10px}
+.savedItem small{color:var(--muted);display:block;margin-top:3px}
+.savedItem .acts button{background:none;border:0;color:var(--accent);cursor:pointer;font-size:15px;margin-left:12px}
+.savedItem .acts button.del{color:var(--accent2)}
+.spinner{width:54px;height:54px;border:5px solid var(--border);border-top-color:var(--accent);border-radius:50%;margin:30px auto;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="iconbtn" id="savedOpenBtn" title="Saved strangers">👥 Saved</button>
+  <button class="iconbtn" id="themeBtn" title="Light / dark">☀️</button>
+</div>
+
+<!-- LANDING -->
+<section class="screen active" id="landing">
+  <div class="card">
+    <div class="logo"><i></i><i></i></div>
+    <div class="brand">talktobottom</div>
+    <h1>Talk to one random stranger.</h1>
+    <p class="sub">Text only. No signup.</p>
+    <p class="online"><span class="dot"></span><b id="onlineCount">—</b> strangers online now</p>
+    <button class="btn" id="startBtn">Start chatting</button>
+    <div class="center"><span class="pill">🔒 Zero history</span>
+      <p class="checks">✓ No signup, no profile &nbsp; ✓ Chats are temporary<br>✓ Deleted when you leave &nbsp; ✓ Save a stranger, meet again</p>
+    </div>
+    <p class="fine">We keep no chat history: a chat is deleted as soon as you both leave it.
+    Only a reported chat is kept, for safety review. You must be 18 or older to use this site.</p>
+  </div>
+</section>
+
+<!-- RULES -->
+<section class="screen" id="rules">
+  <h2 style="margin:10px 0 18px">← Before you start</h2>
+  <div class="card" style="margin:0">
+    <div class="rule"><span class="tag">AGE 18</span><span>You must be 18 or older. If you are younger, please leave.</span></div>
+    <div class="rule"><span class="tag">RESPECT</span><span>No harassment, threats, bullying or hate.</span></div>
+    <div class="rule"><span class="tag">CLEAN</span><span>No sexual content. Do not send or ask for it.</span></div>
+    <div class="rule"><span class="tag">PRIVATE</span><span>No phone numbers, social media, addresses or links.</span></div>
+    <div class="rule"><span class="tag">NO SPAM</span><span>No ads, scams or selling. Nothing illegal.</span></div>
+    <div class="rule" style="border:0"><span class="tag">REPORT</span><span>Report rule breakers. We review and ban them.</span></div>
+  </div>
+  <p class="fine">Chats are deleted when they end. Reported chats are saved so we can review them.</p>
+  <p style="margin-top:18px;font-weight:700">Who do you want to meet?</p>
+  <div class="choice">
+    <button id="scopeWorld" class="sel">🌍 Worldwide</button>
+    <button id="scopeBd">🇧🇩 Only Bangladesh</button>
+  </div>
+  <label class="agree"><input type="checkbox" id="agreeBox">
+    <span>I am <b>18 or older</b> and agree to the rules, Terms and Privacy Policy.</span></label>
+  <button class="btn" id="goBtn" disabled>Start chatting</button>
+</section>
+
+<!-- SEARCHING -->
+<section class="screen" id="searching">
+  <div class="card center">
+    <div class="logo" style="justify-content:center"><i></i><i></i></div>
+    <h2>Looking for a stranger…</h2>
+    <div class="spinner"></div>
+    <p class="sub" id="searchHint">Ekjon manush khujtesi, ektu opekkha koro.</p>
+    <button class="btn ghost" id="cancelSearch">Cancel</button>
+  </div>
+</section>
+
+<!-- CHAT -->
+<section class="screen" id="chatScreen">
+  <div class="chathead">
+    <div class="logo"><i></i><i></i></div>
+    <div style="flex:1"><h2 id="chatTitle">Chatting with a stranger</h2>
+      <p class="online"><span class="dot"></span><b class="onlineCount2">—</b> online</p></div>
+    <button id="saveBtn">⭐ Save</button>
+    <button class="iconbtn" id="menuBtn">⋮</button>
+    <div class="menu" id="menu">
+      <button id="endBtn">↩ End chat</button>
+      <button id="reportBtn" class="danger">⚑ Report stranger</button>
+      <button id="blockBtn" class="danger">🚫 Block stranger</button>
+      <button id="soundBtn">🔊 Sound <span class="switch" id="soundSw"></span></button>
+      <button id="alertBtn">🔔 Message alerts <span class="switch on" id="alertSw"></span></button>
+      <button id="darkBtn">🌙 Dark mode <span class="switch on" id="darkSw"></span></button>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <div id="msgs"></div>
+  <div id="typing"></div>
+  <div id="replyBar"><span id="replyText"></span><button class="iconbtn" id="replyCancel">✕</button></div>
+  <div class="composer">
+    <button id="nextBtn">Next</button>
+    <input id="msgInput" placeholder="Type a message" maxlength="1000" autocomplete="off">
+    <button id="sendBtn">➤</button>
+  </div>
+</section>
+
+<!-- SAVED LIST -->
+<section class="screen" id="savedScreen">
+  <h2 style="margin:10px 0 6px">⭐ Saved strangers</h2>
+  <p class="sub" style="font-size:15px">Jader save korecho — abar randomly connect hole duijonei bujhbe age kotha hoyeche. Chat save thake na, shudhu nam ta thake.</p>
+  <div id="savedList"></div>
+  <button class="btn ghost" id="savedBack">← Back</button>
+</section>
+
+<!-- SAVE MODAL -->
+<div class="modal" id="saveModal"><div class="box">
+  <h3>⭐ Save this stranger</h3>
+  <p>Ekta nam dao. Chat muche jabe, kintu abar randomly connect hole tumi take ei name chinbe — alap continue kora easy hobe.</p>
+  <input id="saveName" placeholder="e.g. Nil Shari, Rat Jagaa Pakhi…" maxlength="40">
+  <div class="row"><button class="btn ghost" id="saveCancel">Cancel</button>
+  <button class="btn" id="saveConfirm">Save</button></div>
+</div></div>
+
+<footer>Help · Feedback · Terms · Privacy · talktobottom</footer>
+
+<script>
+// If frontend is hosted separately (Cloudflare Pages), set your backend URL here:
+// localStorage.setItem('ttb_server','https://your-backend.onrender.com')
+const SERVER = localStorage.getItem('ttb_server') || '';
+document.write('<script src="' + SERVER + '/socket.io/socket.io.js"><\/script>');
+</script>
+<script>
+const $ = id => document.getElementById(id);
+let deviceId = localStorage.getItem('ttb_device');
+if (!deviceId) { deviceId = crypto.randomUUID ? crypto.randomUUID() : 'd' + Math.random().toString(36).slice(2) + Date.now(); localStorage.setItem('ttb_device', deviceId); }
+const socket = io(SERVER || undefined, { auth: { deviceId } });
+
+let scope = 'worldwide', replyTo = null, soundOn = false, alertsOn = true, inChat = false;
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); }
+function beep(){ if(!soundOn && !alertsOn) return; try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=880; g.gain.value=.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.15);}catch(e){} }
+
+socket.on('online', n => { $('onlineCount').textContent = n.toLocaleString(); document.querySelectorAll('.onlineCount2').forEach(e=>e.textContent=n.toLocaleString()); });
+$('startBtn').onclick = () => show('rules');
+$('scopeWorld').onclick = () => { scope='worldwide'; $('scopeWorld').classList.add('sel'); $('scopeBd').classList.remove('sel'); };
+$('scopeBd').onclick = () => { scope='bd'; $('scopeBd').classList.add('sel'); $('scopeWorld').classList.remove('sel'); };
+$('agreeBox').onchange = e => $('goBtn').disabled = !e.target.checked;
+$('goBtn').onclick = () => { show('searching'); socket.emit('find', { scope }); };
+$('cancelSearch').onclick = () => { socket.emit('end'); show('landing'); };
+
+function addSys(t){ const d=document.createElement('div'); d.className='sys'; d.textContent=t; $('msgs').appendChild(d); $('msgs').scrollTop=$('msgs').scrollHeight; }
+function addBubble(text, who, quote){
+  document.querySelectorAll('.seen').forEach(e=>e.remove());
+  const d=document.createElement('div'); d.className='bubble '+who;
+  if(quote){ const q=document.createElement('span'); q.className='quote'; q.textContent=quote; d.appendChild(q); }
+  d.appendChild(document.createTextNode(text));
+  d.title='Tap to reply';
+  d.onclick=()=>{ replyTo=text; $('replyText').textContent='Replying: '+text; $('replyBar').style.display='flex'; $('msgInput').focus(); };
+  $('msgs').appendChild(d); $('msgs').scrollTop=$('msgs').scrollHeight;
+}
+$('replyCancel').onclick=()=>{ replyTo=null; $('replyBar').style.display='none'; };
+
+socket.on('searching', () => show('searching'));
+socket.on('matched', (info) => {
+  inChat = true; $('msgs').innerHTML=''; show('chatScreen');
+  addSys('You are now chatting with a stranger. Say hello!');
+  const b=$('banner');
+  if (info.savedName) { b.textContent = `⭐ Age kotha hoyeche — tumi take '${info.savedName}' name save korecho. Alap continue koro!`; b.style.display='block'; $('chatTitle').textContent = info.savedName; }
+  else if (info.previouslyMet) { b.textContent = '👋 Age tomader kotha hoyeche! Abar dekha hoye gelo.'; b.style.display='block'; $('chatTitle').textContent='Chatting with a stranger'; }
+  else { b.style.display='none'; $('chatTitle').textContent='Chatting with a stranger'; }
+  beep();
+});
+socket.on('message', m => { addBubble(m.text,'them',m.replyTo); socket.emit('seen'); beep(); });
+socket.on('sent', m => addBubble(m.text,'me',m.replyTo));
+socket.on('seen', () => { document.querySelectorAll('.seen').forEach(e=>e.remove()); const s=document.createElement('div'); s.className='seen'; s.textContent='Seen'; $('msgs').appendChild(s); });
+socket.on('typing', on => $('typing').textContent = on ? '••• Stranger is typing…' : '');
+socket.on('system', addSys);
+socket.on('partnerLeft', () => { if(inChat){ addSys('Stranger left the chat.'); inChat=false; } });
+socket.on('saved', ({name}) => { addSys(`⭐ Saved as '${name}'. Abar connect hole chinbe.`); $('chatTitle').textContent=name; });
+socket.on('blocked', () => { addSys('Blocked. Ei manush-er sathe ar match hobe na.'); });
+socket.on('reported', () => addSys('Report pathano hoyeche. Dhonnobad.'));
+
+function send(){
+  const t=$('msgInput').value.trim(); if(!t) return;
+  socket.emit('message',{text:t, replyTo}); $('msgInput').value=''; replyTo=null; $('replyBar').style.display='none';
+  socket.emit('typing',false);
+}
+$('sendBtn').onclick=send;
+$('msgInput').addEventListener('keydown',e=>{ if(e.key==='Enter') send(); });
+let typingTimer;
+$('msgInput').addEventListener('input',()=>{ socket.emit('typing',true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>socket.emit('typing',false),1200); });
+
+$('nextBtn').onclick=()=>{ socket.emit('end'); inChat=false; show('searching'); socket.emit('find',{scope}); };
+$('menuBtn').onclick=()=>$('menu').classList.toggle('open');
+document.addEventListener('click',e=>{ if(!e.target.closest('.chathead')) $('menu').classList.remove('open'); });
+$('endBtn').onclick=()=>{ socket.emit('end'); inChat=false; $('menu').classList.remove('open'); show('landing'); };
+$('blockBtn').onclick=()=>{ socket.emit('block'); $('menu').classList.remove('open'); };
+$('reportBtn').onclick=()=>{ socket.emit('report',{reason:'user report'}); $('menu').classList.remove('open'); };
+$('soundBtn').onclick=()=>{ soundOn=!soundOn; $('soundSw').classList.toggle('on',soundOn); };
+$('alertBtn').onclick=()=>{ alertsOn=!alertsOn; $('alertSw').classList.toggle('on',alertsOn); };
+function setDark(dark){ document.body.classList.toggle('light',!dark); $('darkSw').classList.toggle('on',dark); localStorage.setItem('ttb_dark',dark?'1':'0'); }
+$('darkBtn').onclick=()=>setDark(document.body.classList.contains('light'));
+$('themeBtn').onclick=()=>setDark(document.body.classList.contains('light'));
+if(localStorage.getItem('ttb_dark')==='0') setDark(false);
+
+$('saveBtn').onclick=()=>{ $('saveModal').classList.add('open'); $('saveName').focus(); };
+$('saveCancel').onclick=()=>$('saveModal').classList.remove('open');
+$('saveConfirm').onclick=()=>{ const n=$('saveName').value.trim(); if(!n) return; socket.emit('saveStranger',{name:n}); $('saveName').value=''; $('saveModal').classList.remove('open'); };
+
+$('savedOpenBtn').onclick=()=>{ show('savedScreen'); socket.emit('savedList'); };
+$('savedBack').onclick=()=>show(inChat?'chatScreen':'landing');
+socket.on('savedListRefresh',()=>socket.emit('savedList'));
+socket.on('savedList', list => {
+  const box=$('savedList'); box.innerHTML='';
+  if(!list.length){ box.innerHTML='<p class="fine">Ekhono kauke save koro nai. Chat valo lagle ⭐ Save chap dao.</p>'; return; }
+  list.forEach(item=>{
+    const d=document.createElement('div'); d.className='savedItem';
+    const when=item.lastMet?new Date(item.lastMet).toLocaleDateString():'—';
+    d.innerHTML=`<div><b></b><small>Last met: ${when} · ${item.metCount} bar dekha</small></div>
+      <div class="acts"><button class="ren">Rename</button><button class="del">Delete</button></div>`;
+    d.querySelector('b').textContent='⭐ '+item.name;
+    d.querySelector('.ren').onclick=()=>{ const n=prompt('Notun nam dao:',item.name); if(n) socket.emit('renameSaved',{partnerHash:item.partnerHash,name:n}); };
+    d.querySelector('.del').onclick=()=>{ if(confirm('Delete korba?')) socket.emit('deleteSaved',{partnerHash:item.partnerHash}); };
+    box.appendChild(d);
+  });
+});
+</script>
+</body>
+</html>
