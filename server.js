@@ -1,4 +1,4 @@
-// talktobottom — anonymous random text chat
+// Kotha — anonymous random text chat
 // Specialty: save a stranger with a name; if the same two people meet again
 // randomly, both sides recognise each other. Chat content is NEVER stored
 // (except a reported chat, kept for admin review only).
@@ -325,4 +325,4 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => { endPair(socket); broadcastOnline(); });
 });
 
-server.listen(PORT, () => console.log(`talktobottom running on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Kotha running on http://localhost:${PORT}`));
