@@ -166,10 +166,10 @@ body.dark .agree{background:var(--card-soft)}
    the keyboard instead of sliding under it. */
 body.chatting{height:var(--vvh);min-height:0;overflow:hidden}
 body.chatting footer{display:none}
-body.chatting .topbar{padding-top:10px}
-#chatScreen{max-width:820px;padding:8px 16px 0;flex:1;min-height:0;height:auto}
+body.chatting .topbar{display:none} /* chat-e logo bar nai — phone-e jayga bachano */
+#chatScreen{max-width:820px;padding:10px 14px 0;flex:1;min-height:0;height:auto;width:100%}
 .chathead{background:rgba(255,255,255,.85);backdrop-filter:blur(14px);border:2.5px solid rgba(255,255,255,.95);
-  border-radius:30px;padding:13px 16px;display:flex;align-items:center;gap:12px;position:relative;box-shadow:var(--shadow-sm);z-index:6}
+  border-radius:26px;padding:9px 12px;display:flex;align-items:center;gap:10px;position:relative;box-shadow:var(--shadow-sm);z-index:6}
 body.dark .chathead{background:rgba(14,44,68,.9);border-color:var(--line)}
 .chathead h2{font-size:17.5px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chathead .online{color:var(--slate);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
@@ -228,20 +228,12 @@ body.dark #typing{color:var(--sky)}
 #replyBar{display:none;margin:0 4px;background:var(--card);border:2.5px solid var(--line);border-left:6px solid var(--sun);
   border-radius:18px;padding:10px 15px;color:var(--slate);font-size:14px;font-weight:700;justify-content:space-between;align-items:center;gap:10px}
 #replyBar button{background:none;border:0;color:var(--coral);font-size:17px;cursor:pointer;font-weight:900}
-.composer{display:flex;gap:8px;padding:10px 2px calc(12px + env(safe-area-inset-bottom));align-items:center;flex:none}
+.composer{display:flex;gap:9px;padding:10px 2px calc(12px + env(safe-area-inset-bottom));align-items:center;flex:none}
 .toolbtn{position:relative;background:rgba(255,255,255,.92);border:2.5px solid #fff;color:var(--azure);
-  width:50px;height:50px;border-radius:50%;font-size:22px;cursor:pointer;flex:none;display:grid;place-items:center;
+  width:54px;height:54px;border-radius:50%;font-size:24px;cursor:pointer;flex:none;display:grid;place-items:center;
   box-shadow:var(--shadow-sm);transition:.15s}
 body.dark .toolbtn{background:var(--card);border-color:var(--line)}
 .toolbtn:hover{transform:translateY(-2px)}
-.toolbtn .lock{position:absolute;right:-3px;bottom:-3px;font-size:13px;background:var(--sun);
-  border-radius:50%;width:21px;height:21px;display:grid;place-items:center;border:2px solid #fff}
-#emojiPanel{display:none;margin:0 2px;background:var(--card);border:2.5px solid var(--line);border-radius:26px;
-  padding:14px;box-shadow:var(--shadow);max-height:240px;overflow-y:auto}
-#emojiPanel.open{display:block;animation:rise .25s}
-#emojiPanel .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px}
-#emojiPanel button{background:none;border:0;font-size:27px;cursor:pointer;padding:7px 0;border-radius:14px;transition:.12s}
-#emojiPanel button:hover{background:var(--ice);transform:scale(1.18)}
 .photoBubble{cursor:pointer;text-align:center;min-width:190px}
 .photoBubble .ph{font-size:40px;display:block;filter:blur(0)}
 .photoBubble small{display:block;font-weight:800;opacity:.85;margin-top:3px}
@@ -253,15 +245,15 @@ body.dark .toolbtn{background:var(--card);border-color:var(--line)}
   -webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #photoViewer .pv-note{color:#BAE6FD;font-weight:800;text-align:center;font-size:14.5px;line-height:1.6}
 #photoViewer .row{width:100%;max-width:430px}
-#nextBtn{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:16px 24px;font:inherit;
-  font-weight:900;font-size:16px;cursor:pointer;transition:.16s;box-shadow:var(--shadow-sm)}
+#nextBtn{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:inherit;
+  font-weight:900;font-size:15px;cursor:pointer;transition:.16s;box-shadow:var(--shadow-sm);flex:none;white-space:nowrap}
 body.dark #nextBtn{background:#fff;color:var(--azure)}
 #nextBtn:hover{transform:translateY(-2px)}
-#msgInput{flex:1;min-width:0;background:rgba(255,255,255,.92);border:2.5px solid #fff;color:var(--ink);
-  border-radius:999px;padding:16px 22px;font:inherit;font-size:16px;outline:none;box-shadow:var(--shadow-sm)}
+#msgInput{flex:1;min-width:0;min-height:58px;background:rgba(255,255,255,.95);border:2.5px solid #fff;color:var(--ink);
+  border-radius:999px;padding:16px 22px;font:inherit;font-size:17px;outline:none;box-shadow:var(--shadow-sm)}
 body.dark #msgInput{background:var(--card);border-color:var(--line)}
 #msgInput:focus{border-color:var(--sky)}
-#sendBtn{background:linear-gradient(135deg,var(--sky),var(--azure));border:0;width:54px;height:54px;border-radius:50%;
+#sendBtn{background:linear-gradient(135deg,var(--sky),var(--azure));border:0;width:58px;height:58px;border-radius:50%;
   font-size:21px;cursor:pointer;color:#fff;flex:none;box-shadow:0 12px 26px rgba(14,165,233,.45);transition:.16s}
 #sendBtn:hover{transform:translateY(-2px) rotate(-8deg) scale(1.05)}
 
@@ -302,15 +294,19 @@ body.dark .modal input{background:var(--card-soft)}
   .rules{grid-template-columns:1fr}
   .panel{padding:28px 22px;border-radius:34px}
   #chatScreen{padding:4px 10px 0}
-  .toolbtn{width:43px;height:43px;font-size:19px}
-  #msgInput{padding:13px 15px;font-size:15px}
-  #sendBtn{width:47px;height:47px}
-  #nextBtn{padding:13px 14px;font-size:15px}
-  .composer{gap:6px}
-  .chathead h2{font-size:15.5px}
+  .toolbtn{width:50px;height:50px;font-size:22px}
+  #msgInput{padding:15px 18px;font-size:16.5px;min-height:56px}
+  #sendBtn{width:54px;height:54px;font-size:20px}
+  #nextBtn{padding:10px 15px;font-size:14.5px}
+  .composer{gap:7px;padding-top:8px}
+  .chathead{padding:8px 10px;border-radius:22px;gap:8px}
+  .chathead .avatar{display:none}
+  .chathead h2{font-size:15px}
+  .chathead .online{font-size:12px}
+  #chatScreen{padding:8px 8px 0}
+  #msgs{padding:12px 4px 6px}
   #saveBtn{padding:8px 11px;font-size:14px}
-  .bubble{max-width:84%}
-  #nextBtn{padding:15px 18px}
+  .bubble{max-width:86%;font-size:16px}
   .brandmark .tag{display:none}
   .brandmark .name{font-size:19px}
   .brandmark svg{width:36px;height:36px}
@@ -419,8 +415,9 @@ body.dark .modal input{background:var(--card-soft)}
 <!-- CHAT -->
 <section class="screen" id="chatScreen">
   <div class="chathead">
+    <button id="nextBtn" title="Next stranger">Next ⏭</button>
     <div class="avatar">☁️</div>
-    <div style="flex:1;min-width:0"><h2 id="chatTitle">Chatting with a stranger</h2>
+    <div style="flex:1;min-width:0"><h2 id="chatTitle">Stranger</h2>
       <p class="online"><span class="dot"></span><span><b class="onlineCount2">—</b> online</span></p></div>
     <button id="saveBtn">⭐ Save</button>
     <button class="iconbtn" id="menuBtn" aria-label="Menu">⋮</button>
@@ -438,11 +435,8 @@ body.dark .modal input{background:var(--card-soft)}
   <div id="msgs"></div>
   <div id="typing"></div>
   <div id="replyBar"><span id="replyText"></span><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
-  <div id="emojiPanel" aria-label="Emoji picker"><div class="egrid" id="emojiGrid"></div></div>
   <div class="composer">
-    <button id="nextBtn">Next ⏭</button>
-    <button class="toolbtn" id="emojiBtn" aria-label="Emoji">😊</button>
-    <button class="toolbtn" id="photoBtn" aria-label="One-time photo (premium)">📷<span class="lock" id="photoLock">🔒</span></button>
+    <button class="toolbtn" id="photoBtn" aria-label="One-time photo">📷</button>
     <input id="msgInput" placeholder="Message likho…" maxlength="1000" autocomplete="off" enterkeyhint="send">
     <button id="sendBtn" aria-label="Send">➤</button>
   </div>
@@ -467,15 +461,6 @@ body.dark .modal input{background:var(--card-soft)}
   <input id="saveName" placeholder="e.g. Nil Shari, Rat Jagaa Pakhi…" maxlength="40">
   <div class="row"><button class="btn ghost" id="saveCancel">Cancel</button>
   <button class="btn" id="saveConfirm">⭐ Save</button></div>
-</div></div>
-
-<!-- PREMIUM PHOTO LOCKED -->
-<div class="modal" id="premiumModal"><div class="box">
-  <span class="big">📷🔒</span>
-  <h3>One-time photo — Premium</h3>
-  <p>Instagram-er moto ekbar dekha jay emon chhobi pathano ekhon shudhu <b>premium user</b>-der jonno lock kora ache. Sadharon user-der jonno eta ekhono khola hoy nai.</p>
-  <p style="font-size:13.5px">⚠️ Photo ekbar-i dekha jabe, tarpor muche jabe. Tobuo screenshot newa puropuri atkana jay na — nijer nirapottar jonno byaktigoto chhobi pathio na. 18+ niyom ekhaneo projojjo.</p>
-  <div class="row"><button class="btn" id="premiumOk">Bujhlam</button></div>
 </div></div>
 
 <!-- PHOTO SEND CONFIRM -->
@@ -515,7 +500,7 @@ if (!deviceId) { deviceId = crypto.randomUUID ? crypto.randomUUID() : 'd' + Math
 const socket = io(SERVER || undefined, { auth: { deviceId } });
 
 let scope = 'worldwide', replyTo = null, soundOn = false, alertsOn = true, inChat = false;
-let canPhoto = false;
+let canPhoto = true; // one-time photo ekhon sobar jonno free (Labib unlock koreche)
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $(id).classList.add('active');
@@ -650,13 +635,13 @@ $('replyCancel').onclick=()=>{ replyTo=null; $('replyBar').style.display='none';
 socket.on('searching', () => show('searching'));
 socket.on('matched', (info) => {
   inChat = true; pinned = true; replyTo = null; $('replyBar').style.display='none';
-  $('typing').textContent=''; $('emojiPanel').classList.remove('open');
+  $('typing').textContent='';
   $('msgs').innerHTML=''; show('chatScreen');
   addSys('☁️ Ekjon stranger-er sathe connect hoyecho. Hello bolo!');
   const b=$('banner');
   if (info.savedName) { b.textContent = `⭐ Age kotha hoyeche — tumi take '${info.savedName}' name save korecho. Alap continue koro!`; b.style.display='block'; $('chatTitle').textContent = info.savedName; }
-  else if (info.previouslyMet) { b.textContent = '👋 Age tomader kotha hoyeche! Abar dekha hoye gelo.'; b.style.display='block'; $('chatTitle').textContent='Chatting with a stranger'; }
-  else { b.style.display='none'; $('chatTitle').textContent='Chatting with a stranger'; }
+  else if (info.previouslyMet) { b.textContent = '👋 Age tomader kotha hoyeche! Abar dekha hoye gelo.'; b.style.display='block'; $('chatTitle').textContent='Stranger'; }
+  else { b.style.display='none'; $('chatTitle').textContent='Stranger'; }
   beep();
 });
 socket.on('message', m => { addBubble(m.text,'them',m.replyTo,m.id); socket.emit('seen'); beep(); });
@@ -684,24 +669,6 @@ $('sendBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); send(); })
 $('msgInput').addEventListener('keydown',e=>{ if(e.key==='Enter') send(); });
 $('msgInput').addEventListener('focus', ()=>{ pinned=true; setTimeout(()=>scrollMsgs(true), 80); setTimeout(()=>scrollMsgs(true), 350); });
 
-/* ---- emoji picker ---- */
-const EMOJIS=['😀','😄','😂','🤣','😊','😍','🥰','😘','😎','🤔','😴','🥱','😢','😭','😡','🥺','😱','🤯','🥳','😇','🙂','😉','😋','🤤','😴','👍','👎','🙏','👏','🙌','💪','🤝','✌️','🤞','👀','💙','❤️','💔','🔥','✨','⭐','🌙','☀️','☁️','🌧️','☕','🍵','🍔','🍕','🎂','🌸','🌹','🐱','🐶','🦋','🎵','🎉','💯','✅','❌','⚡','💤','🤍','🫶','🥹','🫠'];
-EMOJIS.forEach(em=>{
-  const b=document.createElement('button'); b.type='button'; b.textContent=em;
-  b.addEventListener('pointerdown', e=>{
-    e.preventDefault(); // keep keyboard/focus
-    const inp=$('msgInput'), s=inp.selectionStart||inp.value.length, en=inp.selectionEnd||s;
-    inp.value=inp.value.slice(0,s)+em+inp.value.slice(en);
-    inp.focus(); inp.setSelectionRange(s+em.length,s+em.length);
-    inp.dispatchEvent(new Event('input'));
-  });
-  $('emojiGrid').appendChild(b);
-});
-$('emojiBtn').addEventListener('pointerdown', e=>{
-  e.preventDefault();
-  $('emojiPanel').classList.toggle('open');
-  scrollMsgs(true);
-});
 let typingTimer;
 $('msgInput').addEventListener('input',()=>{ socket.emit('typing',true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>socket.emit('typing',false),1200); });
 
@@ -724,19 +691,14 @@ $('darkBtn').onclick=()=>setDark(!document.body.classList.contains('dark'));
 $('themeBtn').onclick=()=>setDark(!document.body.classList.contains('dark'));
 if(localStorage.getItem('ttb_dark')==='1') setDark(true);
 
-/* ---- one-time photo: LOCKED for premium only (server enforces too) ---- */
-socket.on('features', f=>{
-  canPhoto = !!f.canPhoto;
-  $('photoLock').style.display = canPhoto ? 'none' : 'grid';
-});
+/* ---- one-time photo: free for everyone (unlocked by Labib) ---- */
+socket.on('features', f=>{ canPhoto = f.canPhoto !== false; });
 let pendingPhotoData = null, viewingPhotoId = null;
 $('photoBtn').onclick=()=>{
-  if(!canPhoto){ $('premiumModal').classList.add('open'); return; }
   if(!inChat){ addSys('Age ekjon stranger-er sathe connect hou.'); return; }
   $('photoInput').click();
 };
-$('premiumOk').onclick=()=>$('premiumModal').classList.remove('open');
-socket.on('photoLocked', ()=>$('premiumModal').classList.add('open'));
+socket.on('photoLocked', ()=>addSys('Photo ekhon pathano jacche na, ektu pore try koro.'));
 $('photoInput').addEventListener('change', ()=>{
   const file=$('photoInput').files[0]; $('photoInput').value='';
   if(!file) return;
@@ -805,7 +767,6 @@ document.querySelectorAll('.modal').forEach(m=>{
 document.addEventListener('keydown', e=>{
   if(e.key==='Escape'){
     document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
-    $('emojiPanel').classList.remove('open');
     $('reactBar').classList.remove('open');
     if($('photoViewer').classList.contains('open')) closePhotoViewer();
   }
