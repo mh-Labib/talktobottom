@@ -45,7 +45,13 @@ function speedyListFor(meHash) {
 }
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
-app.get('/health', (req, res) => res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size }));
+// Lightweight health check — GitHub Actions pings this every 10 minutes
+// (.github/workflows/keep-alive.yml) so Render's free plan does not spin
+// the service down after ~15 idle minutes and freeze the next visitor.
+app.get('/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size, uptime: Math.round(process.uptime()) });
+});
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 2 * 1024 * 1024 });
 
