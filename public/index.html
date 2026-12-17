@@ -234,17 +234,6 @@ body.dark #typing{color:var(--sky)}
   box-shadow:var(--shadow-sm);transition:.15s}
 body.dark .toolbtn{background:var(--card);border-color:var(--line)}
 .toolbtn:hover{transform:translateY(-2px)}
-.photoBubble{cursor:pointer;text-align:center;min-width:190px}
-.photoBubble .ph{font-size:40px;display:block;filter:blur(0)}
-.photoBubble small{display:block;font-weight:800;opacity:.85;margin-top:3px}
-.photoBubble.gone{opacity:.65;cursor:default}
-#photoViewer{position:fixed;inset:0;background:rgba(4,24,43,.94);z-index:80;display:none;
-  flex-direction:column;align-items:center;justify-content:center;padding:22px;gap:16px}
-#photoViewer.open{display:flex}
-#photoViewer img{max-width:100%;max-height:76dvh;border-radius:22px;box-shadow:var(--shadow);
-  -webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-#photoViewer .pv-note{color:#BAE6FD;font-weight:800;text-align:center;font-size:14.5px;line-height:1.6}
-#photoViewer .row{width:100%;max-width:430px}
 #nextBtn{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:inherit;
   font-weight:900;font-size:15px;cursor:pointer;transition:.16s;box-shadow:var(--shadow-sm);flex:none;white-space:nowrap}
 body.dark #nextBtn{background:#fff;color:var(--azure)}
@@ -256,6 +245,112 @@ body.dark #msgInput{background:var(--card);border-color:var(--line)}
 #sendBtn{background:linear-gradient(135deg,var(--sky),var(--azure));border:0;width:58px;height:58px;border-radius:50%;
   font-size:21px;cursor:pointer;color:#fff;flex:none;box-shadow:0 12px 26px rgba(14,165,233,.45);transition:.16s}
 #sendBtn:hover{transform:translateY(-2px) rotate(-8deg) scale(1.05)}
+
+
+/* ---------- Speedies: public 24h photo feed ---------- */
+#speediesScreen{max-width:880px}
+.speedyHead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.speedyHead h2{font-size:clamp(30px,6vw,42px);letter-spacing:-1px;font-weight:900}
+.speedyHead h2 .bolt{color:var(--sun);text-shadow:0 3px 0 rgba(180,83,9,.25)}
+.speedyHead .sub{color:var(--slate);font-size:15.5px;font-weight:700;line-height:1.5;flex:1;min-width:220px}
+.speedyAdd{margin-left:auto;padding:15px 26px;font-size:16.5px}
+.ringRow{display:flex;gap:14px;overflow-x:auto;padding:16px 4px 8px;scrollbar-width:none}
+.ringRow::-webkit-scrollbar{display:none}
+.ring{flex:none;width:74px;text-align:center;background:none;border:0;cursor:pointer;font:inherit}
+.ring .ringImg{display:block;width:70px;height:70px;border-radius:50%;padding:3.5px;margin:0 auto;
+  background:conic-gradient(from 210deg,var(--sun),var(--sky),var(--azure),var(--sun));
+  box-shadow:var(--shadow-sm);transition:.16s}
+.ring:hover .ringImg{transform:scale(1.06) rotate(-2deg)}
+.ring img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid #fff;display:block}
+.ring small{display:block;margin-top:6px;font-size:12px;font-weight:900;color:var(--slate)}
+.ring.addRing .ringImg{background:var(--ice);border:3px dashed var(--sky);display:grid;place-items:center;
+  font-size:30px;color:var(--azure);padding:0}
+body.dark .ring.addRing .ringImg{color:var(--sky)}
+.speedyGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:13px;margin-top:12px}
+.speedyTile{position:relative;border:0;padding:0;cursor:pointer;border-radius:26px;overflow:hidden;
+  aspect-ratio:3/4;background:var(--ice);box-shadow:var(--shadow-sm);transition:.18s;font:inherit}
+.speedyTile:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:var(--shadow)}
+.speedyTile img{width:100%;height:100%;object-fit:cover;display:block}
+.speedyTile .tileShade{position:absolute;inset:auto 0 0 0;height:44%;
+  background:linear-gradient(transparent,rgba(4,24,43,.62))}
+.speedyTile .tileMeta{position:absolute;left:11px;right:11px;bottom:10px;display:flex;
+  justify-content:space-between;align-items:center;color:#fff;font-size:12.5px;font-weight:900}
+.speedyTile .mineBadge{background:var(--sun);color:#7C4A03;border-radius:999px;padding:3px 10px}
+.speedyEmpty{grid-column:1/-1;text-align:center;background:rgba(255,255,255,.8);border:2.5px dashed var(--sky);
+  border-radius:34px;padding:44px 24px;color:var(--slate);font-weight:700;line-height:1.65}
+body.dark .speedyEmpty{background:rgba(14,44,68,.85)}
+.speedyEmpty .big{font-size:52px;display:block;margin-bottom:8px}
+#speedyViewer{position:fixed;inset:0;height:100dvh;background:#04182B;z-index:80;display:none;
+  flex-direction:column;align-items:center;padding:16px;gap:12px;overflow:hidden}
+#speedyViewer.open{display:flex}
+.svTop{width:100%;max-width:560px;display:flex;align-items:center;gap:10px;color:#E0F2FE;font-weight:900}
+.svTop .svWhen{flex:1;font-size:14px;color:#BAE6FD}
+.svBtn{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.3);color:#fff;
+  border-radius:999px;padding:9px 16px;font:inherit;font-weight:900;cursor:pointer;font-size:14px}
+.svBtn.danger{color:#FDA4AF}
+.svSegments{display:flex;gap:5px;width:100%;max-width:560px}
+.svSegments i{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.28)}
+.svSegments i.on{background:var(--sun)}
+.svStage{position:relative;flex:1;width:100%;max-width:560px;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden}
+.svStage img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:24px;box-shadow:var(--shadow);
+  -webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.svTap{position:absolute;top:0;bottom:0;width:38%;background:none;border:0;cursor:pointer;z-index:2}
+.svTap.prev{left:0}.svTap.next{right:0}
+.svNote{color:#BAE6FD;font-weight:800;text-align:center;font-size:13.5px;line-height:1.55}
+@media (max-width:820px){
+  .speedyGrid{grid-template-columns:repeat(3,1fr);gap:9px}
+  .speedyTile{border-radius:19px}
+  .speedyTile .tileMeta{font-size:11px;left:8px;right:8px;bottom:8px}
+  .speedyAdd{margin-left:0;width:100%}
+  .topbar{gap:6px;padding:12px 10px 2px}
+  .brandmark{gap:7px}
+  .brandmark svg{width:30px;height:30px}
+  .brandmark .name{font-size:15.5px}
+  .navbtn{padding:8px 10px;font-size:13px}
+  .navbtn.icon{width:36px;height:36px;font-size:16px}
+  .svTop{gap:7px;font-size:14px}
+  .svTop .svWhen{font-size:12.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .svBtn{padding:8px 11px;font-size:13px;flex:none}
+  .speedyTile .tileMeta{white-space:nowrap}
+}
+
+
+/* homepage Speedies showcase */
+.showcase{width:100%;margin:44px 0 8px;background:rgba(255,255,255,.66);backdrop-filter:blur(14px);
+  border:2.5px solid rgba(255,255,255,.95);border-radius:40px;padding:30px 30px 24px;box-shadow:var(--shadow)}
+body.dark .showcase{background:rgba(14,44,68,.8);border-color:var(--line)}
+.showcaseHead{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.showcaseHead h2{font-size:clamp(28px,5vw,40px);letter-spacing:-1px;font-weight:900}
+.showcaseHead h2 .bolt{color:var(--sun);text-shadow:0 3px 0 rgba(180,83,9,.25)}
+.showcaseHead p{color:var(--slate);font-weight:700;line-height:1.55;flex:1;min-width:230px;font-size:15.5px}
+.showcaseHead .btn{padding:14px 26px;font-size:16px}
+.showCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:13px;margin-top:20px}
+.showCard{position:relative;border:0;padding:0;cursor:pointer;border-radius:26px;overflow:hidden;aspect-ratio:3/4;
+  box-shadow:var(--shadow-sm);transition:.18s;font:inherit;background:var(--ice)}
+.showCard:hover{transform:translateY(-5px) rotate(-1deg);box-shadow:var(--shadow)}
+.showCard img{width:100%;height:100%;object-fit:cover;display:block}
+.showCard .tileShade{position:absolute;inset:auto 0 0 0;height:44%;background:linear-gradient(transparent,rgba(4,24,43,.62))}
+.showCard .tileMeta{position:absolute;left:11px;right:11px;bottom:10px;display:flex;justify-content:space-between;
+  color:#fff;font-size:12.5px;font-weight:900;white-space:nowrap}
+.showCard.placeholder{display:grid;place-items:center;color:#fff;font-size:44px;cursor:pointer}
+.showCard.placeholder small{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12.5px;font-weight:900}
+@media (max-width:820px){
+  .showcase{padding:24px 18px 18px;border-radius:32px;margin-top:30px}
+  .showCards{grid-template-columns:repeat(3,1fr);gap:9px}
+  .showcaseHead .btn{width:100%}
+  /* final mobile overrides (after earlier media blocks) */
+  .topbar{gap:6px;padding:12px 10px 2px}
+  .brandmark{gap:7px}.brandmark svg{width:30px;height:30px}
+  .brandmark .name{font-size:15.5px}
+  .navbtn{padding:8px 10px;font-size:13px}
+  .navbtn.icon{width:36px;height:36px;font-size:16px}
+  .svTop{gap:7px;font-size:14px}
+  .svTop .svWhen{font-size:12.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .svBtn{padding:8px 11px;font-size:13px;flex:none}
+  .speedyTile .tileMeta{font-size:9.5px;white-space:nowrap;left:6px;right:6px}
+  .showCard .tileMeta{font-size:9.5px;left:6px;right:6px}
+}
+.svStage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 
 /* saved list */
 .savedItem{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);
@@ -337,6 +432,7 @@ body.dark .modal input{background:var(--card-soft)}
     <span><span class="name">talk<em>tobottom</em></span>
     <span class="tag">kotha hok, nam charai</span></span>
   </a>
+  <button class="navbtn" id="speediesOpenBtn" title="Speedies — public 24h photos">⚡ Speedies</button>
   <button class="navbtn" id="savedOpenBtn" title="Saved strangers">⭐ Saved</button>
   <button class="navbtn icon" id="themeBtn" title="Light / dark">🌙</button>
 </header>
@@ -350,15 +446,16 @@ body.dark .modal input{background:var(--card-soft)}
       <p class="lede">Text only. <b>No signup, no profile, no history.</b> Random ekjon stranger-er sathe alap — valo lagle take ekta name save kore rakho, abar dekha hole duijonei chinbe.</p>
       <div class="cta-row">
         <button class="btn" id="startBtn">☁️ Start chatting</button>
-        <span class="online-note">free · anonymous · 18+</span>
+        <button class="btn ghost" id="speediesHeroBtn">⚡ Speedies dekho</button>
+        <span class="online-note">free · anonymous</span>
       </div>
       <div class="perks">
         <span class="perk">🔒 Zero history</span>
         <span class="perk sunny">⭐ Save a stranger</span>
-        <span class="perk">💬 Text only</span>
+        <span class="perk">⚡ Speedies · 24h photo</span>
         <span class="perk">🇧🇩 BD / 🌍 Worldwide</span>
       </div>
-      <p class="fine">Chat sesh holei muche jay — amra kono chat history rakhi na. Shudhu report kora chat safety review-er jonno rakha hoy. 18 bochorer niche hole use koro na.</p>
+      <p class="fine">Chat sesh holei muche jay — amra kono chat history rakhi na. Shudhu report kora chat safety review-er jonno rakha hoy.</p>
     </div>
     <div class="preview" aria-hidden="true">
       <div class="heartchip">💙</div>
@@ -374,30 +471,39 @@ body.dark .modal input{background:var(--card-soft)}
       <div class="savechip">⭐ Saved as “Rat Jagaa Pakhi”</div>
     </div>
   </div>
+  <div class="showcase" id="speedyShowcase">
+    <div class="showcaseHead">
+      <h2><span class="bolt">⚡</span> Speedies</h2>
+      <p>Sobar Speedy sobai dekhe — nam chara photo, <b>24 ghonta</b> por nijei muche jay. Tap kore dekho, chaile nijer tao diye dao!</p>
+      <button class="btn" id="showcaseOpenBtn">⚡ Speedies khulo</button>
+    </div>
+    <div class="ringRow" id="showRings"></div>
+    <div class="showCards" id="showCards"></div>
+  </div>
 </section>
 
 <!-- RULES -->
 <section class="screen" id="rules">
   <div class="panel">
     <button class="backlink" id="rulesBack">← Back</button>
-    <h2>Shuru korar age ☀️</h2>
-    <p class="sub">Koyekta shohoj niyom — sobai jeno nirapode, somman niye kotha bolte pare.</p>
+    <h2>Before you start ☀️</h2>
+    <p class="sub">A few simple rules so everyone can chat safely and with respect.</p>
     <div class="rules">
-      <div class="rule"><span class="ric">🔞</span><b>Age 18+</b><span>18 ba tar beshi boyosh hote hobe. Kom hole ekhon e chole jao.</span></div>
-      <div class="rule"><span class="ric">🤝</span><b>Respect</b><span>Harassment, threat, bullying ba hate — ekdom na.</span></div>
-      <div class="rule"><span class="ric">🧼</span><b>Clean</b><span>Kono sexual content pathano ba chawa jabe na.</span></div>
-      <div class="rule"><span class="ric">🔐</span><b>Private</b><span>Phone number, social media, address ba link dio na.</span></div>
-      <div class="rule"><span class="ric">🚫</span><b>No spam</b><span>Ads, scam ba bikri na. Illegal kichui na.</span></div>
-      <div class="rule"><span class="ric">⚑</span><b>Report</b><span>Niyom vangle report koro — amra review kore ban kori.</span></div>
+      <div class="rule"><span class="ric">🔞</span><b>Age 18+</b><span>You must be 18 or older. If you are under 18, please leave now.</span></div>
+      <div class="rule"><span class="ric">🤝</span><b>Respect</b><span>No harassment, threats, bullying or hate — ever.</span></div>
+      <div class="rule"><span class="ric">🧼</span><b>Clean</b><span>No sexual content, sent or requested — not in Speedies either, everyone can see them.</span></div>
+      <div class="rule"><span class="ric">🔐</span><b>Private</b><span>Do not share phone numbers, social media, addresses or links.</span></div>
+      <div class="rule"><span class="ric">🚫</span><b>No spam</b><span>No ads, scams or selling. Nothing illegal.</span></div>
+      <div class="rule"><span class="ric">⚑</span><b>Report</b><span>Report rule-breakers — we review reports and ban offenders.</span></div>
     </div>
-    <p class="fine">Chat sesh hole muche jay. Report kora chat shudhu review-er jonno rakha hoy.</p>
-    <p class="ask">Kar sathe kotha bolte chao?</p>
+    <p class="fine">Chats are deleted when they end. Reported chats are kept only for safety review.</p>
+    <p class="ask">Who do you want to talk to?</p>
     <div class="choice">
       <button id="scopeWorld" class="sel">🌍 Worldwide</button>
       <button id="scopeBd">🇧🇩 Only Bangladesh</button>
     </div>
     <label class="agree"><input type="checkbox" id="agreeBox">
-      <span>Ami <b>18+</b> ebong niyom, Terms o Privacy Policy mene nicchi.</span></label>
+      <span>I am <b>18 or older</b> and I agree to the rules, Terms and Privacy Policy.</span></label>
     <button class="btn" id="goBtn" disabled>☁️ Start chatting</button>
   </div>
 </section>
@@ -405,9 +511,9 @@ body.dark .modal input{background:var(--card-soft)}
 <!-- SEARCHING -->
 <section class="screen" id="searching">
   <div class="panel searchwrap">
-    <h2>Stranger khujtesi…</h2>
+    <h2>Finding a stranger…</h2>
     <div class="radar"><span class="ring"></span><span class="ring"></span><span class="ring"></span><div class="core">☁️</div></div>
-    <p class="sub" id="searchHint">Akash-e ekjon manush khujtesi, ektu opekkha koro.</p>
+    <p class="sub" id="searchHint">Looking for someone under the same sky — hang on a moment.</p>
     <button class="btn ghost" id="cancelSearch" style="margin-top:20px">Cancel</button>
   </div>
 </section>
@@ -436,11 +542,25 @@ body.dark .modal input{background:var(--card-soft)}
   <div id="typing"></div>
   <div id="replyBar"><span id="replyText"></span><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
   <div class="composer">
-    <button class="toolbtn" id="photoBtn" aria-label="One-time photo">📷</button>
-    <input id="msgInput" placeholder="Message likho…" maxlength="1000" autocomplete="off" enterkeyhint="send">
+    <button class="toolbtn" id="chatSpeediesBtn" aria-label="Speedies" title="Speedies — public 24h photo">⚡</button>
+    <input id="msgInput" placeholder="Type a message…" maxlength="1000" autocomplete="off" enterkeyhint="send">
     <button id="sendBtn" aria-label="Send">➤</button>
   </div>
-  <input type="file" id="photoInput" accept="image/*" hidden>
+</section>
+
+
+<!-- SPEEDIES: public 24h photo feed, everyone sees everyone's -->
+<section class="screen" id="speediesScreen">
+  <button class="backlink" id="speediesBack">← Back</button>
+  <div class="speedyHead">
+    <h2><span class="bolt">⚡</span> Speedies</h2>
+    <p class="sub">Everyone can see everyone's Speedies — no names, gone after <b>24 hours</b>. Add yours!</p>
+    <button class="btn speedyAdd" id="speedyAddBtn">＋ Add my Speedy</button>
+  </div>
+  <div class="ringRow" id="speedyRings"></div>
+  <div class="speedyGrid" id="speedyGrid"></div>
+  <p class="fine" style="margin-top:16px;text-align:center">⚡ Speedies are public — anyone can see them. Screenshots cannot be stopped, so never post private photos. Report anything that breaks the rules.</p>
+  <input type="file" id="speedyInput" accept="image/*" hidden>
 </section>
 
 <!-- SAVED LIST -->
@@ -448,7 +568,7 @@ body.dark .modal input{background:var(--card-soft)}
   <div class="panel" style="max-width:680px">
     <button class="backlink" id="savedBack">← Back</button>
     <h2>⭐ Saved strangers</h2>
-    <p class="sub">Jader save korecho — abar randomly connect hole duijonei bujhbe age kotha hoyeche. Chat save thake na, shudhu nam ta thake.</p>
+    <p class="sub">People you saved — if you randomly connect again, you will both know you have talked before. Chats are never saved, only the name.</p>
     <div id="savedList" style="margin-top:20px"></div>
   </div>
 </section>
@@ -457,30 +577,37 @@ body.dark .modal input{background:var(--card-soft)}
 <div class="modal" id="saveModal"><div class="box">
   <span class="big">⭐</span>
   <h3>Save this stranger</h3>
-  <p>Ekta nam dao. Chat muche jabe, kintu abar randomly connect hole tumi take ei name chinbe — alap continue kora easy hobe.</p>
-  <input id="saveName" placeholder="e.g. Nil Shari, Rat Jagaa Pakhi…" maxlength="40">
+  <p>Give them a name. The chat will be deleted, but if you randomly connect again you will recognise them by this name — easy to continue the conversation.</p>
+  <input id="saveName" placeholder="e.g. Blue Saree, Night Owl…" maxlength="40">
   <div class="row"><button class="btn ghost" id="saveCancel">Cancel</button>
   <button class="btn" id="saveConfirm">⭐ Save</button></div>
 </div></div>
 
-<!-- PHOTO SEND CONFIRM -->
-<div class="modal" id="photoConfirm"><div class="box">
-  <span class="big">📷</span>
-  <h3>One-time photo pathaba?</h3>
-  <img id="photoPreview" alt="" style="max-width:100%;max-height:260px;border-radius:20px;margin-bottom:14px">
-  <p>Stranger chhobi ta <b>ekbar</b> dekhte parbe, tarpor muche jabe. Screenshot newa puropuri atkana jay na — byaktigoto chhobi pathio na.</p>
-  <div class="row"><button class="btn ghost" id="photoCancel">Cancel</button>
-  <button class="btn" id="photoSend">Pathao 📷</button></div>
+<!-- SPEEDY UPLOAD CONFIRM -->
+<div class="modal" id="speedyConfirm"><div class="box">
+  <span class="big">⚡</span>
+  <h3>Post this Speedy publicly?</h3>
+  <img id="speedyPreview" alt="" style="max-width:100%;max-height:300px;border-radius:20px;margin-bottom:14px">
+  <p><b>Warning:</b> <b>Everyone</b> will be able to see this photo for 24 hours, with no name attached. Screenshots cannot be stopped — never post private or rule-breaking photos; reported Speedies are removed.</p>
+  <div class="row"><button class="btn ghost" id="speedyCancel">Cancel</button>
+  <button class="btn" id="speedySend">⚡ Post Speedy</button></div>
 </div></div>
 
-<!-- ONE-TIME PHOTO VIEWER -->
-<div id="photoViewer">
-  <img id="photoViewImg" alt="One-time photo" draggable="false">
-  <p class="pv-note">📷 One-time photo — bondho korlei muche jabe, ar dekha jabe na.</p>
-  <div class="row">
-    <button class="btn ghost" id="photoReportBtn">⚑ Report</button>
-    <button class="btn" id="photoCloseBtn">Bondho koro</button>
+<!-- SPEEDY VIEWER -->
+<div id="speedyViewer">
+  <div class="svSegments" id="svSegments"></div>
+  <div class="svTop">
+    <span>⚡ Speedy</span><span class="svWhen" id="svWhen"></span>
+    <button class="svBtn danger" id="svReportBtn">⚑ Report</button>
+    <button class="svBtn danger" id="svDeleteBtn" style="display:none">🗑 Delete</button>
+    <button class="svBtn" id="svCloseBtn">✕</button>
   </div>
+  <div class="svStage" id="svStage">
+    <img id="svImg" alt="Speedy photo" draggable="false">
+    <button class="svTap prev" id="svPrev" aria-label="Previous Speedy"></button>
+    <button class="svTap next" id="svNext" aria-label="Next Speedy"></button>
+  </div>
+  <p class="svNote">Tap right/left for the next Speedy · gone in 24 hours · screenshots cannot be stopped</p>
 </div>
 
 <div id="reactBar" aria-label="React"></div>
@@ -500,7 +627,6 @@ if (!deviceId) { deviceId = crypto.randomUUID ? crypto.randomUUID() : 'd' + Math
 const socket = io(SERVER || undefined, { auth: { deviceId } });
 
 let scope = 'worldwide', replyTo = null, soundOn = false, alertsOn = true, inChat = false;
-let canPhoto = true; // one-time photo ekhon sobar jonno free (Labib unlock koreche)
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $(id).classList.add('active');
@@ -562,7 +688,7 @@ function addBubble(text, who, quote, id){
   const hint=document.createElement('span'); hint.className='replyHint'; hint.textContent='↩'; d.appendChild(hint);
   if(quote && quote.text){
     const q=document.createElement('span'); q.className='quote';
-    q.textContent=(quote.who==='me'?'Tumi: ':'Stranger: ')+quote.text; d.appendChild(q);
+    q.textContent=(quote.who==='me'?'You: ':'Stranger: ')+quote.text; d.appendChild(q);
   }
   d.appendChild(document.createTextNode(text));
   d.title='Swipe to reply · tap to react';
@@ -637,27 +763,27 @@ socket.on('matched', (info) => {
   inChat = true; pinned = true; replyTo = null; $('replyBar').style.display='none';
   $('typing').textContent='';
   $('msgs').innerHTML=''; show('chatScreen');
-  addSys('☁️ Ekjon stranger-er sathe connect hoyecho. Hello bolo!');
+  addSys('☁️ You are connected with a stranger. Say hello!');
   const b=$('banner');
-  if (info.savedName) { b.textContent = `⭐ Age kotha hoyeche — tumi take '${info.savedName}' name save korecho. Alap continue koro!`; b.style.display='block'; $('chatTitle').textContent = info.savedName; }
-  else if (info.previouslyMet) { b.textContent = '👋 Age tomader kotha hoyeche! Abar dekha hoye gelo.'; b.style.display='block'; $('chatTitle').textContent='Stranger'; }
+  if (info.savedName) { b.textContent = `⭐ You have talked before — you saved them as '${info.savedName}'. Pick up where you left off!`; b.style.display='block'; $('chatTitle').textContent = info.savedName; }
+  else if (info.previouslyMet) { b.textContent = '👋 You two have talked before! Nice to meet again.'; b.style.display='block'; $('chatTitle').textContent='Stranger'; }
   else { b.style.display='none'; $('chatTitle').textContent='Stranger'; }
   beep();
 });
 socket.on('message', m => { addBubble(m.text,'them',m.replyTo,m.id); socket.emit('seen'); beep(); });
 socket.on('sent', m => addBubble(m.text,'me',m.replyTo,m.id));
 socket.on('seen', () => { document.querySelectorAll('.seen').forEach(e=>e.remove()); const s=document.createElement('div'); s.className='seen'; s.textContent='✓✓ Seen'; $('msgs').appendChild(s); scrollMsgs(false); });
-socket.on('typing', on => { $('typing').textContent = on ? '☁️ Stranger likhtese…' : ''; if(on) scrollMsgs(false); });
+socket.on('typing', on => { $('typing').textContent = on ? '☁️ Stranger is typing…' : ''; if(on) scrollMsgs(false); });
 socket.on('system', addSys);
-socket.on('partnerLeft', () => { $('typing').textContent=''; if(inChat){ addSys('Stranger chat chere chole geche. Next chap dao.'); inChat=false; } });
-socket.on('disconnect', () => { if(inChat){ addSys('⚠️ Connection hariye geche… abar connect hocche.'); inChat=false; } });
-socket.on('saved', ({name}) => { addSys(`⭐ '${name}' name save hoyeche. Abar connect hole chinbe.`); $('chatTitle').textContent=name; });
-socket.on('blocked', () => { addSys('🚫 Blocked. Ei manush-er sathe ar match hobe na.'); });
-socket.on('reported', () => addSys('⚑ Report pathano hoyeche. Dhonnobad.'));
+socket.on('partnerLeft', () => { $('typing').textContent=''; if(inChat){ addSys('The stranger left the chat. Tap Next to find someone new.'); inChat=false; } });
+socket.on('disconnect', () => { if(inChat){ addSys('⚠️ Connection lost… reconnecting.'); inChat=false; } });
+socket.on('saved', ({name}) => { addSys(`⭐ Saved as '${name}'. You will recognise them if you meet again.`); $('chatTitle').textContent=name; });
+socket.on('blocked', () => { addSys('🚫 Blocked. You will not be matched with this person again.'); });
+socket.on('reported', () => addSys('⚑ Report sent. Thank you.'));
 
 function send(){
   const t=$('msgInput').value.trim(); if(!t) return;
-  if(!inChat){ addSys('Age ekjon stranger-er sathe connect hou.'); return; }
+  if(!inChat){ addSys('Connect with a stranger first.'); return; }
   socket.emit('message',{text:t, replyTo}); $('msgInput').value=''; replyTo=null; $('replyBar').style.display='none';
   socket.emit('typing',false);
   pinned = true; scrollMsgs(true);
@@ -691,75 +817,199 @@ $('darkBtn').onclick=()=>setDark(!document.body.classList.contains('dark'));
 $('themeBtn').onclick=()=>setDark(!document.body.classList.contains('dark'));
 if(localStorage.getItem('ttb_dark')==='1') setDark(true);
 
-/* ---- one-time photo: free for everyone (unlocked by Labib) ---- */
-socket.on('features', f=>{ canPhoto = f.canPhoto !== false; });
-let pendingPhotoData = null, viewingPhotoId = null;
-$('photoBtn').onclick=()=>{
-  if(!inChat){ addSys('Age ekjon stranger-er sathe connect hou.'); return; }
-  $('photoInput').click();
-};
-socket.on('photoLocked', ()=>addSys('Photo ekhon pathano jacche na, ektu pore try koro.'));
-$('photoInput').addEventListener('change', ()=>{
-  const file=$('photoInput').files[0]; $('photoInput').value='';
-  if(!file) return;
-  const img=new Image();
-  img.onload=()=>{
-    const scale=Math.min(1,1080/Math.max(img.width,img.height));
-    const c=document.createElement('canvas');
-    c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    pendingPhotoData=c.toDataURL('image/jpeg',0.8);
+/* ---- Speedies: public 24h photo feed (chat-e person-to-person photo nai) ---- */
+let speedies = [], svIndex = -1, pendingSpeedyData = null, speediesReturnTo = 'landing';
+function openSpeedies(from){
+  speediesReturnTo = from || (inChat ? 'chatScreen' : 'landing');
+  show('speediesScreen');
+  socket.emit('speedyList');
+}
+$('speediesOpenBtn').onclick = () => openSpeedies(inChat ? 'chatScreen' : 'landing');
+$('speediesHeroBtn').onclick = () => openSpeedies('landing');
+$('chatSpeediesBtn').onclick = () => openSpeedies('chatScreen');
+$('speediesBack').onclick = () => show(speediesReturnTo);
+function speedyTimeLeft(sp){
+  const ms = sp.expiresAt - Date.now();
+  if (ms <= 0) return 'expiring';
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+  return h >= 1 ? h + 'h left' : Math.max(1, m) + 'm left';
+}
+function speedyAgo(sp){
+  const m = Math.floor((Date.now() - sp.at) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  return Math.floor(m / 60) + 'h ago';
+}
+function renderSpeedies(){
+  const rings = $('speedyRings'), grid = $('speedyGrid');
+  rings.innerHTML = ''; grid.innerHTML = '';
+  const add = document.createElement('button');
+  add.className = 'ring addRing';
+  add.innerHTML = '<span class="ringImg">＋</span><small>My Speedy</small>';
+  add.onclick = () => $('speedyInput').click();
+  rings.appendChild(add);
+  speedies.forEach((sp, i) => {
+    const r = document.createElement('button');
+    r.className = 'ring';
+    r.innerHTML = '<span class="ringImg"><img alt=""></span><small></small>';
+    r.querySelector('img').src = sp.dataUrl;
+    r.querySelector('small').textContent = sp.mine ? 'You ⚡' : speedyAgo(sp);
+    r.onclick = () => openSpeedyViewer(i);
+    rings.appendChild(r);
+
+    const t = document.createElement('button');
+    t.className = 'speedyTile';
+    t.innerHTML = '<img alt=""><span class="tileShade"></span>' +
+      '<span class="tileMeta"><span class="ago"></span><span class="left"></span></span>';
+    t.querySelector('img').src = sp.dataUrl;
+    t.querySelector('.ago').textContent = '⚡ ' + speedyAgo(sp);
+    const left = t.querySelector('.left');
+    if (sp.mine) { left.textContent = 'Mine'; left.className = 'mineBadge'; }
+    else left.textContent = speedyTimeLeft(sp);
+    t.onclick = () => openSpeedyViewer(i);
+    grid.appendChild(t);
+  });
+  renderShowcase();
+  if (!speedies.length) {
+    grid.innerHTML = '<div class="speedyEmpty"><span class="big">⚡</span>' +
+      'No Speedies yet.<br>Be the first — everyone will see it for 24 hours!</div>';
+  }
+}
+socket.on('speedyList', list => { speedies = list || []; renderSpeedies(); });
+socket.on('connect', () => socket.emit('speedyList')); // homepage showcase live data
+$('showcaseOpenBtn').onclick = () => openSpeedies('landing');
+function renderShowcase(){
+  const agoBn = sp => { const m = Math.floor((Date.now() - sp.at) / 60000);
+    return m < 1 ? 'ekhoni' : m < 60 ? m + ' min age' : Math.floor(m / 60) + ' ghonta age'; };
+  const leftBn = sp => { const ms = sp.expiresAt - Date.now(), h = Math.floor(ms / 3600000);
+    return h >= 1 ? h + 'h baki' : Math.max(1, Math.floor(ms / 60000)) + 'm baki'; };
+  const rings = $('showRings'), cards = $('showCards');
+  if (!rings || !cards) return;
+  rings.innerHTML = ''; cards.innerHTML = '';
+  const add = document.createElement('button');
+  add.className = 'ring addRing';
+  add.innerHTML = '<span class="ringImg">＋</span><small>Amar Speedy</small>';
+  add.onclick = () => { openSpeedies('landing'); setTimeout(() => $('speedyInput').click(), 60); };
+  rings.appendChild(add);
+  speedies.slice(0, 10).forEach((sp, i) => {
+    const r = document.createElement('button');
+    r.className = 'ring';
+    r.innerHTML = '<span class="ringImg"><img alt=""></span><small></small>';
+    r.querySelector('img').src = sp.dataUrl;
+    r.querySelector('small').textContent = sp.mine ? 'Tumi ⚡' : agoBn(sp);
+    r.onclick = () => { openSpeedies('landing'); openSpeedyViewer(i); };
+    rings.appendChild(r);
+  });
+  if (speedies.length) {
+    speedies.slice(0, 6).forEach((sp, i) => {
+      const c = document.createElement('button');
+      c.className = 'showCard';
+      c.innerHTML = '<img alt=""><span class="tileShade"></span>' +
+        '<span class="tileMeta"><span class="ago"></span><span class="left"></span></span>';
+      c.querySelector('img').src = sp.dataUrl;
+      c.querySelector('.ago').textContent = '⚡ ' + agoBn(sp);
+      c.querySelector('.left').textContent = leftBn(sp);
+      c.onclick = () => { openSpeedies('landing'); openSpeedyViewer(i); };
+      cards.appendChild(c);
+    });
+  } else {
+    [['linear-gradient(160deg,#38BDF8,#0284C7)','☁️'],['linear-gradient(160deg,#FFC94D,#F26076)','🌇'],
+     ['linear-gradient(160deg,#7DD3FC,#BAE6FD)','🌙']].forEach(([bg, em]) => {
+      const c = document.createElement('button');
+      c.className = 'showCard placeholder'; c.style.background = bg;
+      c.innerHTML = em + '<small>Prothom Speedy dao ⚡</small>';
+      c.onclick = () => openSpeedies('landing');
+      cards.appendChild(c);
+    });
+  }
+}
+socket.on('speedyNew', sp => {
+  if (!speedies.some(x => x.id === sp.id)) speedies.unshift(sp);
+  renderSpeedies();
+});
+socket.on('speedyRemoved', ({ id }) => {
+  speedies = speedies.filter(x => x.id !== id);
+  renderSpeedies();
+  if ($('speedyViewer').classList.contains('open')) {
+    if (!speedies.length) closeSpeedyViewer();
+    else { svIndex = Math.min(svIndex, speedies.length - 1); paintSpeedyViewer(); }
+  }
+});
+socket.on('speedyUploaded', () => socket.emit('speedyList'));
+socket.on('speedyError', msg => alert(msg));
+socket.on('speedyReported', () => { /* tile already removed via speedyRemoved */ });
+
+/* upload: compress to <=1080px JPEG, 18+ public warning, then send */
+$('speedyAddBtn').onclick = () => $('speedyInput').click();
+$('speedyInput').addEventListener('change', () => {
+  const file = $('speedyInput').files[0]; $('speedyInput').value = '';
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    pendingSpeedyData = c.toDataURL('image/jpeg', 0.8);
     URL.revokeObjectURL(img.src);
-    $('photoPreview').src=pendingPhotoData;
-    $('photoConfirm').classList.add('open');
+    $('speedyPreview').src = pendingSpeedyData;
+    $('speedyConfirm').classList.add('open');
   };
-  img.src=URL.createObjectURL(file);
+  img.onerror = () => alert('That photo could not be read — please try another one.');
+  img.src = URL.createObjectURL(file);
 });
-$('photoCancel').onclick=()=>{ pendingPhotoData=null; $('photoConfirm').classList.remove('open'); };
-$('photoSend').onclick=()=>{
-  if(!pendingPhotoData) return;
-  socket.emit('photo',{dataUrl:pendingPhotoData});
-  pendingPhotoData=null; $('photoConfirm').classList.remove('open');
+$('speedyCancel').onclick = () => { pendingSpeedyData = null; $('speedyConfirm').classList.remove('open'); };
+$('speedySend').onclick = () => {
+  if (!pendingSpeedyData) return;
+  socket.emit('speedyUpload', { dataUrl: pendingSpeedyData });
+  pendingSpeedyData = null;
+  $('speedyConfirm').classList.remove('open');
 };
-function photoBubble(id, mine){
-  const d=document.createElement('div');
-  d.className='bubble photoBubble '+(mine?'me':'them'); d.dataset.photo=id;
-  d.innerHTML='<span class="ph">📷</span><small></small>';
-  d.querySelector('small').textContent = mine
-    ? 'One-time photo pathano hoyeche'
-    : 'One-time photo — tap kore dekho (ekbar-i)';
-  if(!mine) d.onclick=()=>{ viewingPhotoId=id; socket.emit('photoView',{id}); };
-  $('msgs').appendChild(d); scrollMsgs(mine);
-  return d;
+
+/* fullscreen tap-through viewer (no download UI) */
+function openSpeedyViewer(i){
+  svIndex = i;
+  $('speedyViewer').classList.add('open');
+  paintSpeedyViewer();
 }
-function markPhotoGone(id, label){
-  const d=document.querySelector('.bubble[data-photo="'+CSS.escape(id||'')+'"]');
-  if(d){ d.classList.add('gone'); d.onclick=null;
-    const s=d.querySelector('small'); if(s) s.textContent=label; }
+function paintSpeedyViewer(){
+  const sp = speedies[svIndex];
+  if (!sp) { closeSpeedyViewer(); return; }
+  $('svImg').src = sp.dataUrl;
+  $('svWhen').textContent = (sp.mine ? 'My Speedy · ' : '') + speedyAgo(sp) + ' · ' + speedyTimeLeft(sp);
+  $('svDeleteBtn').style.display = sp.mine ? '' : 'none';
+  $('svReportBtn').style.display = sp.mine ? 'none' : '';
+  const seg = $('svSegments'); seg.innerHTML = '';
+  speedies.forEach((_, i) => {
+    const bar = document.createElement('i');
+    if (i === svIndex) bar.className = 'on';
+    seg.appendChild(bar);
+  });
 }
-socket.on('photoSent', ({id})=>photoBubble(id,true));
-socket.on('photoOffer', ({id})=>{ photoBubble(id,false); beep(); });
-socket.on('photoData', ({id,dataUrl})=>{
-  $('photoViewImg').src=dataUrl;
-  $('photoViewer').classList.add('open');
-  markPhotoGone(id,'Photo dekha hoyeche · muche geche');
-});
-socket.on('photoViewed', ({id})=>markPhotoGone(id,'Stranger photo ta dekheche ✓'));
-socket.on('photoExpired', ({id})=>{
-  markPhotoGone(id,'Photo ta ar nai · muche geche');
-  if(viewingPhotoId===id && !$('photoViewer').classList.contains('open')) viewingPhotoId=null;
-});
-function closePhotoViewer(){
-  $('photoViewer').classList.remove('open');
-  $('photoViewImg').removeAttribute('src'); // image leaves the DOM
-  viewingPhotoId=null;
+function closeSpeedyViewer(){
+  $('speedyViewer').classList.remove('open');
+  $('svImg').removeAttribute('src');
+  svIndex = -1;
 }
-$('photoCloseBtn').onclick=closePhotoViewer;
-$('photoReportBtn').onclick=()=>{
-  if(viewingPhotoId) socket.emit('photoReport',{id:viewingPhotoId});
-  closePhotoViewer();
+$('svCloseBtn').onclick = closeSpeedyViewer;
+$('svNext').onclick = () => { if (svIndex < speedies.length - 1) { svIndex++; paintSpeedyViewer(); } else closeSpeedyViewer(); };
+$('svPrev').onclick = () => { if (svIndex > 0) { svIndex--; paintSpeedyViewer(); } };
+$('svReportBtn').onclick = () => {
+  const sp = speedies[svIndex]; if (!sp) return;
+  if (confirm('Report this Speedy? It will disappear for you.')) socket.emit('speedyReport', { id: sp.id });
 };
-$('photoViewer').addEventListener('contextmenu', e=>e.preventDefault());
+$('svDeleteBtn').onclick = () => {
+  const sp = speedies[svIndex]; if (!sp) return;
+  if (confirm('Delete your Speedy?')) socket.emit('speedyDelete', { id: sp.id });
+};
+$('speedyViewer').addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (!$('speedyViewer').classList.contains('open')) return;
+  if (e.key === 'ArrowRight') $('svNext').click();
+  if (e.key === 'ArrowLeft') $('svPrev').click();
+});
+setInterval(() => { if ($('speediesScreen').classList.contains('active')) renderSpeedies(); }, 60000);
+
 /* modals: backdrop tap + Esc close */
 document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
@@ -768,12 +1018,12 @@ document.addEventListener('keydown', e=>{
   if(e.key==='Escape'){
     document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
     $('reactBar').classList.remove('open');
-    if($('photoViewer').classList.contains('open')) closePhotoViewer();
+    if($('speedyViewer').classList.contains('open')) closeSpeedyViewer();
   }
 });
 
 $('saveBtn').onclick=()=>{
-  if(!inChat){ addSys('Age ekjon stranger-er sathe connect hou.'); return; }
+  if(!inChat){ addSys('Connect with a stranger first.'); return; }
   $('saveModal').classList.add('open'); $('saveName').focus();
 };
 $('saveCancel').onclick=()=>$('saveModal').classList.remove('open');
@@ -785,15 +1035,15 @@ $('savedBack').onclick=()=>show(inChat?'chatScreen':'landing');
 socket.on('savedListRefresh',()=>socket.emit('savedList'));
 socket.on('savedList', list => {
   const box=$('savedList'); box.innerHTML='';
-  if(!list.length){ box.innerHTML='<p class="fine" style="text-align:center;padding:18px 0">Ekhono kauke save koro nai. Chat valo lagle ⭐ Save chap dao.</p>'; return; }
+  if(!list.length){ box.innerHTML='<p class="fine" style="text-align:center;padding:18px 0">You have not saved anyone yet. Enjoying a chat? Tap ⭐ Save.</p>'; return; }
   list.forEach(item=>{
     const d=document.createElement('div'); d.className='savedItem';
     const when=item.lastMet?new Date(item.lastMet).toLocaleDateString():'—';
-    d.innerHTML=`<div class="who"><div class="avatar">⭐</div><div style="min-width:0"><b></b><small>Last met: ${when} · ${item.metCount} bar dekha</small></div></div>
+    d.innerHTML=`<div class="who"><div class="avatar">⭐</div><div style="min-width:0"><b></b><small>Last met: ${when} · met ${item.metCount} time${item.metCount===1?'':'s'}</small></div></div>
       <div class="acts"><button class="ren">Rename</button><button class="del">Delete</button></div>`;
     d.querySelector('b').textContent=item.name;
-    d.querySelector('.ren').onclick=()=>{ const n=prompt('Notun nam dao:',item.name); if(n) socket.emit('renameSaved',{partnerHash:item.partnerHash,name:n}); };
-    d.querySelector('.del').onclick=()=>{ if(confirm('Delete korba?')) socket.emit('deleteSaved',{partnerHash:item.partnerHash}); };
+    d.querySelector('.ren').onclick=()=>{ const n=prompt('Enter a new name:',item.name); if(n) socket.emit('renameSaved',{partnerHash:item.partnerHash,name:n}); };
+    d.querySelector('.del').onclick=()=>{ if(confirm('Delete this saved stranger?')) socket.emit('deleteSaved',{partnerHash:item.partnerHash}); };
     box.appendChild(d);
   });
 });
