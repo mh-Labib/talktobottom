@@ -3,11 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>talktobottom — talk freely, no names</title>
-<meta name="description" content="Anonymous random text chat under an open sky. No signup, zero history. Save a stranger with a name and recognise them if you meet again.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%230EA5E9' d='M14 8h26a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H28l-12 10v-10h-2A10 10 0 0 1 4 32V18A10 10 0 0 1 14 8z' transform='translate(4 2)'/%3E%3Ccircle cx='22' cy='26' r='3.4' fill='white'/%3E%3Ccircle cx='34' cy='26' r='3.4' fill='white'/%3E%3Ccircle cx='46' cy='26' r='3.4' fill='%23BAE6FD'/%3E%3C/svg%3E">
+<title>Kotha — talk freely, no names</title>
+<meta name="description" content="Kotha — anonymous random text chat under an open sky. No signup, zero history. Save a stranger with a name and recognise them if you meet again.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0EA5E9">
+<meta property="og:title" content="Kotha — talk freely, no names">
+<meta property="og:description" content="Anonymous random text chat. No signup, zero history. Save a stranger and recognise them if you meet again.">
+<meta property="og:image" content="logo.png">
 <style>
-/* talktobottom — sky identity
+/* Kotha — sky identity (pigeon-cloud logo)
    Palette: sky #38BDF8 · deep sky #0EA5E9 · azure #0284C7 · ice #E0F2FE · cloud white #FFFFFF
             navy ink #0C2D48 · soft slate #5B7A90 · sun accent #FFC94D · coral (danger) #F26076 */
 :root{
@@ -51,7 +56,8 @@ body.dark .sun{background:radial-gradient(circle,#F8FAFC 0%,#CBD5E1 32%,rgba(148
 /* top nav */
 .topbar{position:relative;z-index:5;width:100%;max-width:1080px;display:flex;align-items:center;gap:12px;padding:18px 22px 4px}
 .brandmark{display:flex;align-items:center;gap:11px;margin-right:auto;text-decoration:none;color:var(--ink)}
-.brandmark svg{width:44px;height:44px;filter:drop-shadow(0 6px 12px rgba(2,132,199,.35))}
+.brandmark img{width:46px;height:46px;border-radius:13px;filter:drop-shadow(0 6px 12px rgba(2,132,199,.35))}
+.heroLogo{width:92px;height:92px;border-radius:26px;display:block;margin-bottom:18px;box-shadow:0 16px 34px rgba(2,132,199,.30)}
 .brandmark .name{font-size:23px;font-weight:900;letter-spacing:-.6px;line-height:1}
 .brandmark .name em{font-style:normal;color:var(--azure)}
 body.dark .brandmark .name em{color:var(--sky)}
@@ -421,9 +427,9 @@ body.dark .modal input{background:var(--card-soft)}
   .bubble{max-width:86%;font-size:16px}
   .brandmark .tag{display:none}
   .brandmark .name{font-size:19px}
-  .brandmark svg{width:36px;height:36px}
-  .topbar{padding:14px 14px 2px;gap:8px}
-  .navbtn{padding:9px 13px;font-size:14px}
+  .brandmark img{width:38px;height:38px;border-radius:11px}
+  .topbar{padding:14px 12px 2px;gap:6px;flex-wrap:nowrap}
+  .navbtn{padding:8px 11px;font-size:13.5px}
   .navbtn.icon{width:40px;height:40px}
   .savedItem{flex-wrap:wrap}
   .savedItem .who{flex:1 1 100%}
@@ -440,13 +446,9 @@ body.dark .modal input{background:var(--card-soft)}
 </div>
 
 <header class="topbar">
-  <a class="brandmark" href="#" onclick="return false" aria-label="talktobottom">
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <path fill="#0EA5E9" d="M16 6h26a12 12 0 0 1 12 12v13a12 12 0 0 1-12 12H30L16 55V43h0A12 12 0 0 1 4 31V18A12 12 0 0 1 16 6z"/>
-      <path fill="#BAE6FD" opacity=".9" d="M40 20a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8h-4l-7 6v-6a8 8 0 0 1-2-15.7A8 8 0 0 1 40 20z" transform="translate(8 12) scale(.82)"/>
-      <circle cx="19" cy="24" r="3.6" fill="#fff"/><circle cx="30" cy="24" r="3.6" fill="#fff"/><circle cx="41" cy="24" r="3.6" fill="#FFC94D"/>
-    </svg>
-    <span><span class="name">talk<em>tobottom</em></span>
+  <a class="brandmark" href="#" onclick="return false" aria-label="Kotha">
+    <img src="logo.png" alt="Kotha logo — a pigeon made of cloud">
+    <span><span class="name">Ko<em>tha</em></span>
     <span class="tag">talk freely, no names</span></span>
   </a>
   <button class="navbtn" id="speediesOpenBtn" title="Speedies — public 12h photos">⚡ Speedies</button>
@@ -458,6 +460,7 @@ body.dark .modal input{background:var(--card-soft)}
 <section class="screen active" id="landing">
   <div class="hero">
     <div>
+      <img class="heroLogo" src="logo.png" alt="Kotha — pigeon-cloud logo">
       <span class="eyebrow"><span class="dot"></span> <span><b id="onlineCount">—</b>&nbsp;strangers online now</span></span>
       <h1>Talk freely<br>with a stranger,<br><span class="hl">no names needed.<svg viewBox="0 0 220 12" preserveAspectRatio="none"><path d="M3 9 Q 60 2 110 7 T 217 5" stroke="#FFC94D" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span></h1>
       <p class="lede">Text only. <b>No signup, no profile, no history.</b> Chat with a random stranger — and if you hit it off, save them under a name so you recognise each other next time.</p>
@@ -640,7 +643,7 @@ body.dark .modal input{background:var(--card-soft)}
 
 <div id="reactBar" aria-label="React"></div>
 
-<footer>talktobottom · talk freely, no names · Help · Terms · Privacy</footer>
+<footer>🕊️ Kotha · talk freely, no names · Help · Terms · Privacy</footer>
 
 <script>
 // If frontend is hosted separately (Cloudflare Pages), set your backend URL here:
