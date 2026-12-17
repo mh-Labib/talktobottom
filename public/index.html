@@ -173,6 +173,15 @@ body.dark .chathead{background:rgba(14,44,68,.9);border-color:var(--line)}
   font:inherit;font-weight:900;cursor:pointer;white-space:nowrap;transition:.16s}
 body.dark #saveBtn{background:#3A2E10;border-color:#6B5518;color:var(--sun)}
 #saveBtn:hover{transform:translateY(-2px) rotate(-1.5deg)}
+#saveBtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.botBadge{display:inline-flex;align-items:center;gap:4px;background:var(--ice);border:2px solid var(--sky);
+  color:var(--azure);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900;vertical-align:2px;margin-left:6px}
+body.dark .botBadge{color:var(--sky)}
+#humanBtn{display:none;width:calc(100% - 8px);margin:10px 4px 0;border:0;border-radius:999px;padding:13px 18px;
+  background:linear-gradient(135deg,var(--sky),var(--azure));color:#fff;font:inherit;font-weight:900;cursor:pointer;
+  box-shadow:0 12px 26px rgba(14,165,233,.35)}
+#humanBtn.show{display:block;animation:pop .3s}
+.menu button:disabled{opacity:.45;cursor:not-allowed}
 .iconbtn{background:var(--ice);border:0;color:var(--azure);width:42px;height:42px;border-radius:50%;
   font-size:20px;cursor:pointer;flex:none;display:grid;place-items:center}
 body.dark .iconbtn{color:var(--sky)}
@@ -539,9 +548,9 @@ body.dark .modal input{background:var(--card-soft)}
 <section class="screen" id="chatScreen">
   <div class="chathead">
     <button id="nextBtn" title="Next stranger">Next ⏭</button>
-    <div class="avatar">☁️</div>
+    <div class="avatar" id="chatAvatar">☁️</div>
     <div style="flex:1;min-width:0"><h2 id="chatTitle">Stranger</h2>
-      <p class="online"><span class="dot"></span><span><b class="onlineCount2">—</b> online</span></p></div>
+      <p class="online"><span class="dot"></span><span id="chatSubtitle"><b class="onlineCount2">—</b> online</span></p></div>
     <button id="saveBtn">⭐ Save</button>
     <button class="iconbtn" id="menuBtn" aria-label="Menu">⋮</button>
     <div class="menu" id="menu">
@@ -555,6 +564,7 @@ body.dark .modal input{background:var(--card-soft)}
     </div>
   </div>
   <div id="banner"></div>
+  <button id="humanBtn">☁️ A human is waiting — switch to a stranger</button>
   <div id="msgs"></div>
   <div id="typing"></div>
   <div id="replyBar"><span id="replyText"></span><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
@@ -657,7 +667,7 @@ let deviceId = localStorage.getItem('ttb_device');
 if (!deviceId) { deviceId = crypto.randomUUID ? crypto.randomUUID() : 'd' + Math.random().toString(36).slice(2) + Date.now(); localStorage.setItem('ttb_device', deviceId); }
 const socket = io(SERVER || undefined, { auth: { deviceId } });
 
-let scope = 'worldwide', replyTo = null, soundOn = false, alertsOn = true, inChat = false;
+let scope = 'worldwide', replyTo = null, soundOn = false, alertsOn = true, inChat = false, isBotChat = false, searchHintTimer = null;
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $(id).classList.add('active');
@@ -703,7 +713,7 @@ $('scopeWorld').onclick = () => { scope='worldwide'; $('scopeWorld').classList.a
 $('scopeBd').onclick = () => { scope='bd'; $('scopeBd').classList.add('sel'); $('scopeWorld').classList.remove('sel'); };
 $('agreeBox').onchange = e => $('goBtn').disabled = !e.target.checked;
 $('goBtn').onclick = () => { show('searching'); socket.emit('find', { scope }); };
-$('cancelSearch').onclick = () => { socket.emit('end'); show('landing'); };
+$('cancelSearch').onclick = () => { clearTimeout(searchHintTimer); socket.emit('end'); show('landing'); };
 
 function addSys(t){ const d=document.createElement('div'); d.className='sys'; d.textContent=t; $('msgs').appendChild(d); scrollMsgs(false); }
 function startReply(id, text, who){
@@ -719,7 +729,7 @@ function addBubble(text, who, quote, id){
   const hint=document.createElement('span'); hint.className='replyHint'; hint.textContent='↩'; d.appendChild(hint);
   if(quote && quote.text){
     const q=document.createElement('span'); q.className='quote';
-    q.textContent=(quote.who==='me'?'You: ':'Stranger: ')+quote.text; d.appendChild(q);
+    q.textContent=(quote.who==='me'?'You: ':(isBotChat?'Kotha Bot: ':'Stranger: '))+quote.text; d.appendChild(q);
   }
   d.appendChild(document.createTextNode(text));
   d.title='Swipe to reply · tap to react';
@@ -789,25 +799,56 @@ function showReaction(msgId, emoji){
 socket.on('reaction', r=>showReaction(r.msgId, r.emoji));
 $('replyCancel').onclick=()=>{ replyTo=null; $('replyBar').style.display='none'; };
 
-socket.on('searching', () => show('searching'));
+socket.on('searching', () => {
+  show('searching');
+  $('searchHint').textContent = 'Looking for someone under the same sky — hang on a moment.';
+  clearTimeout(searchHintTimer);
+  searchHintTimer = setTimeout(() => {
+    $('searchHint').textContent = 'Still looking for a human… If nobody joins soon, Kotha Bot (AI) will keep you company.';
+  }, 9000);
+});
 socket.on('matched', (info) => {
-  inChat = true; pinned = true; replyTo = null; $('replyBar').style.display='none';
+  clearTimeout(searchHintTimer);
+  inChat = true; isBotChat = !!info.isBot; pinned = true; replyTo = null; $('replyBar').style.display='none';
   $('typing').textContent='';
+  $('humanBtn').classList.remove('show');
   $('msgs').innerHTML=''; show('chatScreen');
-  addSys('☁️ You are connected with a stranger. Say hello!');
   const b=$('banner');
-  if (info.savedName) { b.textContent = `⭐ You have talked before — you saved them as '${info.savedName}'. Pick up where you left off!`; b.style.display='block'; $('chatTitle').textContent = info.savedName; }
-  else if (info.previouslyMet) { b.textContent = '👋 You two have talked before! Nice to meet again.'; b.style.display='block'; $('chatTitle').textContent='Stranger'; }
-  else { b.style.display='none'; $('chatTitle').textContent='Stranger'; }
+  $('saveBtn').disabled = isBotChat;
+  $('saveBtn').style.display = isBotChat ? 'none' : '';
+  $('saveBtn').title = isBotChat ? 'Kotha Bot is an AI companion and cannot be saved' : 'Save this stranger';
+  $('reportBtn').disabled = isBotChat;
+  $('blockBtn').disabled = isBotChat;
+  if (isBotChat) {
+    $('chatAvatar').textContent = '🤖';
+    $('chatTitle').innerHTML = 'Kotha Bot <span class="botBadge">AI BOT</span>';
+    $('chatSubtitle').textContent = 'AI companion · not a human';
+    b.textContent = '🤖 No stranger was available, so you are chatting with Kotha Bot, an AI companion. Tap Next anytime to look for a human.';
+    b.style.display='block';
+    addSys('🤖 Connected with Kotha Bot (AI). This is not a human stranger.');
+  } else {
+    $('chatAvatar').textContent = '☁️';
+    $('chatSubtitle').innerHTML = '<b class="onlineCount2">—</b> online';
+    addSys('☁️ You are connected with a stranger. Say hello!');
+    if (info.savedName) { b.textContent = `⭐ You have talked before — you saved them as '${info.savedName}'. Pick up where you left off!`; b.style.display='block'; $('chatTitle').textContent = info.savedName; }
+    else if (info.previouslyMet) { b.textContent = '👋 You two have talked before! Nice to meet again.'; b.style.display='block'; $('chatTitle').textContent='Stranger'; }
+    else { b.style.display='none'; $('chatTitle').textContent='Stranger'; }
+  }
+  beep();
+});
+socket.on('humanAvailable', () => {
+  if (!isBotChat || !inChat) return;
+  $('humanBtn').classList.add('show');
+  addSys('☁️ A human stranger is now waiting. Tap the button above if you want to switch.');
   beep();
 });
 socket.on('message', m => { addBubble(m.text,'them',m.replyTo,m.id); socket.emit('seen'); beep(); });
 socket.on('sent', m => addBubble(m.text,'me',m.replyTo,m.id));
 socket.on('seen', () => { document.querySelectorAll('.seen').forEach(e=>e.remove()); const s=document.createElement('div'); s.className='seen'; s.textContent='✓✓ Seen'; $('msgs').appendChild(s); scrollMsgs(false); });
-socket.on('typing', on => { $('typing').textContent = on ? '☁️ Stranger is typing…' : ''; if(on) scrollMsgs(false); });
+socket.on('typing', on => { $('typing').textContent = on ? (isBotChat ? '🤖 Kotha Bot is typing…' : '☁️ Stranger is typing…') : ''; if(on) scrollMsgs(false); });
 socket.on('system', addSys);
-socket.on('partnerLeft', () => { $('typing').textContent=''; if(inChat){ addSys('The stranger left the chat. Tap Next to find someone new.'); inChat=false; } });
-socket.on('disconnect', () => { if(inChat){ addSys('⚠️ Connection lost… reconnecting.'); inChat=false; } });
+socket.on('partnerLeft', () => { $('typing').textContent=''; $('humanBtn').classList.remove('show'); if(inChat){ addSys('The stranger left the chat. Tap Next to find someone new.'); inChat=false; isBotChat=false; } });
+socket.on('disconnect', () => { clearTimeout(searchHintTimer); $('humanBtn').classList.remove('show'); if(inChat){ addSys('⚠️ Connection lost… reconnecting.'); inChat=false; isBotChat=false; } });
 socket.on('saved', ({name}) => { addSys(`⭐ Saved as '${name}'. You will recognise them if you meet again.`); $('chatTitle').textContent=name; });
 socket.on('blocked', () => { addSys('🚫 Blocked. You will not be matched with this person again.'); });
 socket.on('reported', () => addSys('⚑ Report sent. Thank you.'));
@@ -829,12 +870,14 @@ $('msgInput').addEventListener('focus', ()=>{ pinned=true; setTimeout(()=>scroll
 let typingTimer;
 $('msgInput').addEventListener('input',()=>{ socket.emit('typing',true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>socket.emit('typing',false),1200); });
 
-$('nextBtn').onclick=()=>{ socket.emit('end'); inChat=false; show('searching'); socket.emit('find',{scope}); };
+function findNext(){ socket.emit('end'); inChat=false; isBotChat=false; $('humanBtn').classList.remove('show'); show('searching'); socket.emit('find',{scope}); }
+$('nextBtn').onclick=findNext;
+$('humanBtn').onclick=findNext;
 $('menuBtn').onclick=()=>$('menu').classList.toggle('open');
 document.addEventListener('click',e=>{ if(!e.target.closest('.chathead')) $('menu').classList.remove('open'); });
-$('endBtn').onclick=()=>{ socket.emit('end'); inChat=false; $('menu').classList.remove('open'); show('landing'); };
-$('blockBtn').onclick=()=>{ socket.emit('block'); $('menu').classList.remove('open'); };
-$('reportBtn').onclick=()=>{ socket.emit('report',{reason:'user report'}); $('menu').classList.remove('open'); };
+$('endBtn').onclick=()=>{ socket.emit('end'); inChat=false; isBotChat=false; $('humanBtn').classList.remove('show'); $('menu').classList.remove('open'); show('landing'); };
+$('blockBtn').onclick=()=>{ if(isBotChat) return; socket.emit('block'); $('menu').classList.remove('open'); };
+$('reportBtn').onclick=()=>{ if(isBotChat) return; socket.emit('report',{reason:'user report'}); $('menu').classList.remove('open'); };
 $('soundBtn').onclick=()=>{ soundOn=!soundOn; $('soundSw').classList.toggle('on',soundOn); };
 $('alertBtn').onclick=()=>{ alertsOn=!alertsOn; $('alertSw').classList.toggle('on',alertsOn); };
 /* light sky theme is primary; dark is opt-in */
@@ -1099,6 +1142,7 @@ document.addEventListener('keydown', e=>{
 });
 
 $('saveBtn').onclick=()=>{
+  if(isBotChat){ addSys('🤖 Kotha Bot is an AI companion, so it cannot be saved as a stranger.'); return; }
   if(!inChat){ addSys('Connect with a stranger first.'); return; }
   $('saveModal').classList.add('open'); $('saveName').focus();
 };
