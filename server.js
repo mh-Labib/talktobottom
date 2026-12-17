@@ -13,21 +13,39 @@ const PORT = process.env.PORT || 3000;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'store.json');
 const MAX_MSG = 1000;
 
-// ---------- one-time photo: FREE for everyone (Labib unlocked it) ----------
-// Safety stays: one view only, 5-min TTL, size/format/rate limits, reportable.
-// Emergency off-switch if abuse appears: PHOTO_DISABLED=1 rejects all photos.
-const PHOTO_DISABLED = process.env.PHOTO_DISABLED === '1';
-const MAX_PHOTO_B64 = 900 * 1024; // ~675KB image after base64
-const PHOTO_TTL_MS = 5 * 60 * 1000;
-const pendingPhotos = new Map(); // photoId -> {from, to, dataUrl, at, timer}
-// After a one-time view the image is gone from chat, but a copy is held
-// server-side for 2 minutes ONLY so the viewer can report it (safety);
-// it can never be fetched again — photoReport is its only exit.
-const reportablePhotos = new Map(); // photoId -> {from, to, dataUrl, timer}
-
+// ---------- Speedies: public anonymous photo feed (Instagram Instants style) ----------
+// Person-to-person chat photo sharing is REMOVED. A Speedy is public: everyone
+// can see everyone's Speedies for 24h, then it expires. Stored in memory only
+// (gone on restart), anonymous (no names), reportable, rate/size limited.
+// Emergency off-switch: SPEEDIES_DISABLED=1. TTL override for tests: SPEEDY_TTL_MS.
+const SPEEDIES_DISABLED = process.env.SPEEDIES_DISABLED === '1';
+const MAX_SPEEDY_B64 = 900 * 1024; // ~675KB image after base64
+const SPEEDY_TTL_MS = Number(process.env.SPEEDY_TTL_MS) || 24 * 60 * 60 * 1000;
+const SPEEDY_RATE_MS = Number(process.env.SPEEDY_RATE_MS ?? 5000);
+const SPEEDY_REPORT_HIDE = Number(process.env.SPEEDY_REPORT_HIDE) || 3; // unique reports -> hidden
+const MAX_SPEEDIES = 200;
+const speedies = new Map(); // id -> {id, ownerHash, dataUrl, at, expiresAt, reports:Set, hidden}
+let speedySeq = 0;
+function pruneSpeedies() {
+  const now = Date.now();
+  for (const [id, sp] of speedies) {
+    if (sp.expiresAt <= now) { speedies.delete(id); io.emit('speedyRemoved', { id }); }
+  }
+}
+setInterval(pruneSpeedies, 60 * 1000).unref?.();
+function speedyView(sp, meHash) {
+  return { id: sp.id, dataUrl: sp.dataUrl, at: sp.at, expiresAt: sp.expiresAt, mine: sp.ownerHash === meHash };
+}
+function speedyListFor(meHash) {
+  pruneSpeedies();
+  return [...speedies.values()]
+    .filter(sp => !sp.hidden && !sp.reports.has(meHash))
+    .sort((a, b) => b.at - a.at)
+    .map(sp => speedyView(sp, meHash));
+}
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
-app.get('/health', (req, res) => res.json({ ok: true, online: io.engine.clientsCount }));
+app.get('/health', (req, res) => res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size }));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 2 * 1024 * 1024 });
 
@@ -93,23 +111,12 @@ function connectPair(a, b) {
   }
 }
 
-function dropPhotosFor(socketId) {
-  for (const [id, p] of pendingPhotos) {
-    if (p.from === socketId || p.to === socketId) { clearTimeout(p.timer); pendingPhotos.delete(id); }
-  }
-  for (const [id, p] of reportablePhotos) {
-    if (p.from === socketId || p.to === socketId) { clearTimeout(p.timer); reportablePhotos.delete(id); }
-  }
-}
-
 function endPair(socket, notifyPartner = true) {
   const pid = partnerOf.get(socket.id);
   partnerOf.delete(socket.id); roomLog.delete(socket.id);
   queue = queue.filter(q => q.socket.id !== socket.id);
-  dropPhotosFor(socket.id);
   if (pid) {
     partnerOf.delete(pid); roomLog.delete(pid);
-    dropPhotosFor(pid);
     if (notifyPartner) io.to(pid).emit('partnerLeft');
   }
 }
@@ -124,9 +131,8 @@ io.on('connection', (socket) => {
   const deviceId = auth.deviceId || socket.id;
   socket.data.hash = hash(deviceId); // only the hash is ever stored
   socket.data.lastMsg = 0;
-  socket.data.lastPhoto = 0;
-  socket.data.canPhoto = !PHOTO_DISABLED;
-  socket.emit('features', { premiumPhoto: false, canPhoto: socket.data.canPhoto });
+  socket.data.lastSpeedy = 0;
+  socket.emit('features', { speedies: !SPEEDIES_DISABLED });
   broadcastOnline();
 
   socket.on('find', ({ scope } = {}) => {
@@ -140,9 +146,9 @@ io.on('connection', (socket) => {
     text = text.trim().slice(0, MAX_MSG);
     if (!text) return;
     const now = Date.now();
-    if (now - socket.data.lastMsg < 300) { socket.emit('system', 'Ektu dhire likho 🙂'); return; }
+    if (now - socket.data.lastMsg < 300) { socket.emit('system', 'Slow down a little 🙂'); return; }
     socket.data.lastMsg = now;
-    if (LINK_RE.test(text)) { socket.emit('system', 'Link / phone number deya nishiddho.'); return; }
+    if (LINK_RE.test(text)) { socket.emit('system', 'Links and phone numbers are not allowed.'); return; }
     // replyTo: {id, text, who} from new clients, plain string from old ones
     let quote = null;
     if (replyTo && typeof replyTo === 'object' && replyTo.text) {
@@ -168,68 +174,77 @@ io.on('connection', (socket) => {
     io.to(pid).emit('reaction', { msgId: String(msgId || '').slice(0, 40), emoji });
   });
 
-  // ----- one-time photo (free for all; safety limits below) -----
-  socket.on('photo', ({ dataUrl } = {}) => {
-    const pid = partnerOf.get(socket.id);
-    if (!socket.data.canPhoto) { socket.emit('photoLocked'); return; }
-    if (!pid || typeof dataUrl !== 'string') return;
-    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
-      socket.emit('system', 'Shudhu chhobi pathano jabe.'); return;
+  // ----- Speedies: public photo feed (no person-to-person photo) -----
+  socket.on('speedyList', () => socket.emit('speedyList', speedyListFor(socket.data.hash)));
+
+  socket.on('speedyUpload', ({ dataUrl } = {}) => {
+    if (SPEEDIES_DISABLED) { socket.emit('speedyError', 'Speedies are currently turned off.'); return; }
+    if (typeof dataUrl !== 'string' ||
+        !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+      socket.emit('speedyError', 'Only photos can be uploaded.'); return;
     }
-    if (dataUrl.length > MAX_PHOTO_B64) { socket.emit('system', 'Chhobi ta beshi boro.'); return; }
+    if (dataUrl.length > MAX_SPEEDY_B64) { socket.emit('speedyError', 'That photo is too large.'); return; }
     const now = Date.now();
-    if (now - socket.data.lastPhoto < 5000) { socket.emit('system', 'Ektu opekkha kore abar chhobi pathao.'); return; }
-    socket.data.lastPhoto = now;
-    const id = 'p' + (++msgSeq) + '-' + now.toString(36);
-    const timer = setTimeout(() => {
-      if (pendingPhotos.delete(id)) {
-        io.to(pid).emit('photoExpired', { id });
-        socket.emit('photoExpired', { id });
-      }
-    }, PHOTO_TTL_MS);
-    pendingPhotos.set(id, { from: socket.id, to: pid, dataUrl, at: now, timer });
-    (roomLog.get(socket.id) || []).push({ from: 'me', text: '[one-time photo]' });
-    (roomLog.get(pid) || []).push({ from: 'stranger', text: '[one-time photo]' });
-    io.to(pid).emit('photoOffer', { id }); // image itself is NOT sent yet
-    socket.emit('photoSent', { id });
+    if (now - socket.data.lastSpeedy < SPEEDY_RATE_MS) {
+      socket.emit('speedyError', 'Please wait a moment before posting another Speedy.'); return;
+    }
+    socket.data.lastSpeedy = now;
+    pruneSpeedies();
+    while (speedies.size >= MAX_SPEEDIES) { // evict oldest
+      const oldest = [...speedies.values()].sort((a, b) => a.at - b.at)[0];
+      speedies.delete(oldest.id); io.emit('speedyRemoved', { id: oldest.id });
+    }
+    const sp = {
+      id: 'sp' + (++speedySeq) + '-' + now.toString(36),
+      ownerHash: socket.data.hash, dataUrl,
+      at: now, expiresAt: now + SPEEDY_TTL_MS,
+      reports: new Set(), hidden: false,
+    };
+    speedies.set(sp.id, sp);
+    socket.emit('speedyUploaded', { id: sp.id, expiresAt: sp.expiresAt });
+    // everyone sees it (mine flag is per-viewer, so emit per socket)
+    for (const [, other] of io.sockets.sockets) {
+      other.emit('speedyNew', speedyView(sp, other.data.hash));
+    }
   });
 
-  socket.on('photoView', ({ id } = {}) => {
-    const p = pendingPhotos.get(id);
-    if (!p || p.to !== socket.id) { socket.emit('photoExpired', { id }); return; }
-    clearTimeout(p.timer); pendingPhotos.delete(id); // one view only, then gone
-    const rtimer = setTimeout(() => reportablePhotos.delete(id), 2 * 60 * 1000);
-    reportablePhotos.set(id, { from: p.from, to: p.to, dataUrl: p.dataUrl, timer: rtimer });
-    socket.emit('photoData', { id, dataUrl: p.dataUrl });
-    io.to(p.from).emit('photoViewed', { id });
+  socket.on('speedyGet', ({ id } = {}) => {
+    pruneSpeedies();
+    const sp = speedies.get(id);
+    if (!sp || sp.hidden || sp.reports.has(socket.data.hash)) {
+      socket.emit('speedyGone', { id }); return;
+    }
+    socket.emit('speedyData', speedyView(sp, socket.data.hash));
   });
 
-  socket.on('photoDecline', ({ id } = {}) => {
-    const p = pendingPhotos.get(id);
-    if (!p || p.to !== socket.id) return;
-    clearTimeout(p.timer); pendingPhotos.delete(id);
-    io.to(p.from).emit('photoExpired', { id });
+  socket.on('speedyDelete', ({ id } = {}) => {
+    const sp = speedies.get(id);
+    if (!sp || sp.ownerHash !== socket.data.hash) return;
+    speedies.delete(id);
+    io.emit('speedyRemoved', { id });
   });
 
-  // Report an unviewed photo: image moves into the report for admin review
-  // and is deleted from the chat. (Viewed photos are already gone.)
-  socket.on('photoReport', ({ id } = {}) => {
-    const p = pendingPhotos.get(id) || reportablePhotos.get(id);
-    if (!p || p.to !== socket.id) return;
-    clearTimeout(p.timer); pendingPhotos.delete(id); reportablePhotos.delete(id);
-    const sender = io.sockets.sockets.get(p.from);
-    store.reports.push({
-      at: new Date().toISOString(),
-      reporter: socket.data.hash,
-      reported: sender ? sender.data.hash : null,
-      reason: 'one-time photo report',
-      log: (roomLog.get(socket.id) || []).slice(-100),
-      photo: p.dataUrl,
-    });
-    if (store.reports.length > 500) store.reports = store.reports.slice(-500);
-    persist();
-    socket.emit('reported');
-    io.to(p.from).emit('photoExpired', { id });
+  socket.on('speedyReport', ({ id } = {}) => {
+    const sp = speedies.get(id);
+    if (!sp) { socket.emit('speedyReported', { id }); return; }
+    sp.reports.add(socket.data.hash);
+    socket.emit('speedyReported', { id });
+    socket.emit('speedyRemoved', { id }); // gone for the reporter right away
+    if (!sp.hidden && sp.reports.size >= SPEEDY_REPORT_HIDE) {
+      sp.hidden = true;
+      store.reports.push({
+        at: new Date().toISOString(),
+        reporter: socket.data.hash,
+        reported: sp.ownerHash,
+        reason: 'speedy hidden after ' + sp.reports.size + ' reports',
+        log: [],
+        photo: sp.dataUrl, // admin review only
+      });
+      if (store.reports.length > 500) store.reports = store.reports.slice(-500);
+      persist();
+      speedies.delete(id);
+      io.emit('speedyRemoved', { id });
+    }
   });
 
   socket.on('typing', (on) => { const pid = partnerOf.get(socket.id); if (pid) io.to(pid).emit('typing', !!on); });
