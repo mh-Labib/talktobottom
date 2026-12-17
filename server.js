@@ -22,8 +22,14 @@ const BOT_REPLY_MAX_MS = Number(process.env.BOT_REPLY_MAX_MS ?? 2400);
 
 // ---------- Speedies: public anonymous photo feed (Instagram Instants style) ----------
 // Person-to-person chat photo sharing is REMOVED. A Speedy is public: everyone
-// can see everyone's Speedies for 12h, then it expires. Stored in memory only
-// (gone on restart), anonymous (no names), reportable, rate/size limited.
+// can see everyone's Speedies for a full 12h, then it expires and is deleted.
+// PERSISTENCE: with Cloudinary env vars set (CLOUDINARY_CLOUD_NAME /
+// CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET) the image lives on Cloudinary
+// with expiry+owner-hash in its context metadata, and unexpired Speedies are
+// reloaded from Cloudinary on every boot — so restarts/redeploys do NOT lose
+// them before 12h. Without those env vars it falls back to memory only
+// (gone on restart) and logs a loud warning. Anonymous (no names),
+// reportable, rate/size limited.
 // Emergency off-switch: SPEEDIES_DISABLED=1. TTL override for tests: SPEEDY_TTL_MS.
 const SPEEDIES_DISABLED = process.env.SPEEDIES_DISABLED === '1';
 const MAX_SPEEDY_B64 = 900 * 1024; // ~675KB image after base64
@@ -31,12 +37,93 @@ const SPEEDY_TTL_MS = Number(process.env.SPEEDY_TTL_MS) || 12 * 60 * 60 * 1000;
 const SPEEDY_RATE_MS = Number(process.env.SPEEDY_RATE_MS ?? 5000);
 const SPEEDY_REPORT_HIDE = Number(process.env.SPEEDY_REPORT_HIDE) || 3; // unique reports -> hidden
 const MAX_SPEEDIES = 200;
-const speedies = new Map(); // id -> {id, ownerHash, dataUrl, at, expiresAt, reports:Set, hidden}
+const speedies = new Map(); // id -> {id, ownerHash, dataUrl, cloudId, at, expiresAt, reports:Set, hidden}
 let speedySeq = 0;
+
+// --- Cloudinary REST (no SDK dependency; Node >=18 fetch + SHA1 signing) ---
+const CLD = {
+  cloud: process.env.CLOUDINARY_CLOUD_NAME || '',
+  key: process.env.CLOUDINARY_API_KEY || '',
+  secret: process.env.CLOUDINARY_API_SECRET || '',
+  base: (process.env.CLOUDINARY_API_BASE || 'https://api.cloudinary.com').replace(/\/$/, ''),
+  folder: process.env.CLOUDINARY_SPEEDY_FOLDER || 'kotha-speedies',
+  tag: 'kotha-speedy',
+};
+const cloudinaryOn = !!(CLD.cloud && CLD.key && CLD.secret);
+let speediesLoaded = !cloudinaryOn; // memory mode: nothing to load
+function cldSign(params) {
+  const str = Object.keys(params).sort().map(k => k + '=' + params[k]).join('&') + CLD.secret;
+  return crypto.createHash('sha1').update(str).digest('hex');
+}
+async function cldUpload(sp, dataUrl) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const context = 'owner=' + sp.ownerHash + '|at=' + sp.at + '|expires=' + sp.expiresAt;
+  const params = { context, folder: CLD.folder, public_id: sp.id, tags: CLD.tag, timestamp };
+  const form = new FormData();
+  form.append('file', dataUrl);
+  form.append('api_key', CLD.key);
+  for (const [k, v] of Object.entries(params)) form.append(k, String(v));
+  form.append('signature', cldSign(params));
+  const r = await fetch(CLD.base + '/v1_1/' + CLD.cloud + '/image/upload', { method: 'POST', body: form });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.secure_url) throw new Error('cloudinary upload ' + r.status + ' ' + (j.error?.message || ''));
+  sp.cloudId = j.public_id; sp.dataUrl = j.secure_url;
+}
+async function cldDestroy(cloudId) {
+  if (!cloudinaryOn || !cloudId) return;
+  try {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const params = { public_id: cloudId, timestamp };
+    const form = new FormData();
+    form.append('api_key', CLD.key);
+    for (const [k, v] of Object.entries(params)) form.append(k, String(v));
+    form.append('signature', cldSign(params));
+    await fetch(CLD.base + '/v1_1/' + CLD.cloud + '/image/destroy', { method: 'POST', body: form });
+  } catch (e) { console.error('cloudinary destroy failed', cloudId, e.message); }
+}
+async function loadSpeediesFromCloudinary() {
+  if (!cloudinaryOn) {
+    console.warn('⚠️ Speedies: Cloudinary env vars nai — memory-only mode, restart/redeploy hole Speedy muche jabe. 12h guarantee-r jonno CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET set koro.');
+    return;
+  }
+  try {
+    const auth = Buffer.from(CLD.key + ':' + CLD.secret).toString('base64');
+    const url = CLD.base + '/v1_1/' + CLD.cloud + '/resources/image/tags/' + CLD.tag + '?context=true&max_results=500';
+    const r = await fetch(url, { headers: { Authorization: 'Basic ' + auth } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('cloudinary list ' + r.status + ' ' + (j.error?.message || ''));
+    const now = Date.now(); let loaded = 0, expired = 0;
+    for (const res of (j.resources || [])) {
+      const ctx = (res.context && (res.context.custom || res.context)) || {};
+      const at = Number(ctx.at) || Date.parse(res.created_at) || now;
+      const expiresAt = Number(ctx.expires) || (at + SPEEDY_TTL_MS);
+      const id = String(res.public_id || '').split('/').pop();
+      if (!id || !res.secure_url) continue;
+      if (expiresAt <= now) { expired++; cldDestroy(res.public_id); continue; }
+      if (speedies.has(id)) continue;
+      const sp = { id, ownerHash: ctx.owner || '', dataUrl: res.secure_url, cloudId: res.public_id,
+                   at, expiresAt, reports: new Set(), hidden: false };
+      speedies.set(id, sp); loaded++;
+      for (const [, other] of io.sockets.sockets) other.emit('speedyNew', speedyView(sp, other.data.hash));
+    }
+    speediesLoaded = true;
+    console.log('☁️ Speedies: Cloudinary theke ' + loaded + ' ta reload holo (' + expired + ' expired delete) — restart-eo 12h thakbe.');
+  } catch (e) {
+    speediesLoaded = true;
+    console.error('⚠️ Speedies Cloudinary load failed (memory fallback for new posts):', e.message);
+  }
+}
+function removeSpeedy(id) { // map + cloudinary + notify everyone
+  const sp = speedies.get(id);
+  if (!sp) return;
+  speedies.delete(id);
+  io.emit('speedyRemoved', { id });
+  if (sp.cloudId) cldDestroy(sp.cloudId);
+}
 function pruneSpeedies() {
   const now = Date.now();
-  for (const [id, sp] of speedies) {
-    if (sp.expiresAt <= now) { speedies.delete(id); io.emit('speedyRemoved', { id }); }
+  for (const [id, sp] of [...speedies]) {
+    if (sp.expiresAt <= now) removeSpeedy(id);
   }
 }
 setInterval(pruneSpeedies, 60 * 1000).unref?.();
@@ -57,7 +144,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // the service down after ~15 idle minutes and freeze the next visitor.
 app.get('/health', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size, botChats: botSessions.size, uptime: Math.round(process.uptime()) });
+  res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size, speediesStorage: cloudinaryOn ? 'cloudinary' : 'memory', speediesLoaded, botChats: botSessions.size, uptime: Math.round(process.uptime()) });
 });
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 2 * 1024 * 1024 });
@@ -457,7 +544,7 @@ io.on('connection', (socket) => {
   // ----- Speedies: public photo feed (no person-to-person photo) -----
   socket.on('speedyList', () => socket.emit('speedyList', speedyListFor(socket.data.hash)));
 
-  socket.on('speedyUpload', ({ dataUrl } = {}) => {
+  socket.on('speedyUpload', async ({ dataUrl } = {}) => {
     if (SPEEDIES_DISABLED) { socket.emit('speedyError', 'Speedies are currently turned off.'); return; }
     if (typeof dataUrl !== 'string' ||
         !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
@@ -472,14 +559,21 @@ io.on('connection', (socket) => {
     pruneSpeedies();
     while (speedies.size >= MAX_SPEEDIES) { // evict oldest
       const oldest = [...speedies.values()].sort((a, b) => a.at - b.at)[0];
-      speedies.delete(oldest.id); io.emit('speedyRemoved', { id: oldest.id });
+      removeSpeedy(oldest.id);
     }
     const sp = {
-      id: 'sp' + (++speedySeq) + '-' + now.toString(36),
-      ownerHash: socket.data.hash, dataUrl,
+      id: 'sp' + (++speedySeq) + '-' + now.toString(36) + '-' + crypto.randomBytes(3).toString('hex'),
+      ownerHash: socket.data.hash, dataUrl, cloudId: null,
       at: now, expiresAt: now + SPEEDY_TTL_MS,
       reports: new Set(), hidden: false,
     };
+    if (cloudinaryOn) {
+      try { await cldUpload(sp, dataUrl); } // image + expiry/owner metadata -> Cloudinary
+      catch (e) {
+        console.error('speedy cloudinary upload failed:', e.message);
+        socket.emit('speedyError', 'Photo upload failed, please try again.'); return;
+      }
+    }
     speedies.set(sp.id, sp);
     socket.emit('speedyUploaded', { id: sp.id, expiresAt: sp.expiresAt });
     // everyone sees it (mine flag is per-viewer, so emit per socket)
@@ -500,8 +594,7 @@ io.on('connection', (socket) => {
   socket.on('speedyDelete', ({ id } = {}) => {
     const sp = speedies.get(id);
     if (!sp || sp.ownerHash !== socket.data.hash) return;
-    speedies.delete(id);
-    io.emit('speedyRemoved', { id });
+    removeSpeedy(id); // also deletes from Cloudinary
   });
 
   socket.on('speedyReport', ({ id } = {}) => {
@@ -522,8 +615,7 @@ io.on('connection', (socket) => {
       });
       if (store.reports.length > 500) store.reports = store.reports.slice(-500);
       persist();
-      speedies.delete(id);
-      io.emit('speedyRemoved', { id });
+      removeSpeedy(id); // hidden for everyone + deleted from Cloudinary
     }
   });
 
@@ -617,4 +709,4 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => { endPair(socket); broadcastOnline(); });
 });
 
-server.listen(PORT, () => console.log(`Kotha running on http://localhost:${PORT}`));
+server.listen(PORT, () => { console.log(`Kotha running on http://localhost:${PORT}`); loadSpeediesFromCloudinary(); });
