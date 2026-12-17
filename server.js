@@ -15,12 +15,12 @@ const MAX_MSG = 1000;
 
 // ---------- Speedies: public anonymous photo feed (Instagram Instants style) ----------
 // Person-to-person chat photo sharing is REMOVED. A Speedy is public: everyone
-// can see everyone's Speedies for 24h, then it expires. Stored in memory only
+// can see everyone's Speedies for 12h, then it expires. Stored in memory only
 // (gone on restart), anonymous (no names), reportable, rate/size limited.
 // Emergency off-switch: SPEEDIES_DISABLED=1. TTL override for tests: SPEEDY_TTL_MS.
 const SPEEDIES_DISABLED = process.env.SPEEDIES_DISABLED === '1';
 const MAX_SPEEDY_B64 = 900 * 1024; // ~675KB image after base64
-const SPEEDY_TTL_MS = Number(process.env.SPEEDY_TTL_MS) || 24 * 60 * 60 * 1000;
+const SPEEDY_TTL_MS = Number(process.env.SPEEDY_TTL_MS) || 12 * 60 * 60 * 1000;
 const SPEEDY_RATE_MS = Number(process.env.SPEEDY_RATE_MS ?? 5000);
 const SPEEDY_REPORT_HIDE = Number(process.env.SPEEDY_REPORT_HIDE) || 3; // unique reports -> hidden
 const MAX_SPEEDIES = 200;
