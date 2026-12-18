@@ -268,11 +268,13 @@ body.dark #voiceFxBtn{color:var(--sky)}
 #micBtn.recording{background:linear-gradient(135deg,#EF4444,#EC4899);transform:scale(1.14)}
 #micBtn.cancelArmed{background:#7F1D1D;transform:translateX(-18px) scale(1.05)}
 #voiceFxPicker{display:none;margin:0 4px 8px;background:var(--card);border:2.5px solid var(--line);
-  border-radius:22px;padding:11px;box-shadow:var(--shadow-sm)}
+  border-radius:22px;padding:11px;box-shadow:var(--shadow-sm);max-height:min(44vh,390px);overflow-y:auto}
 #voiceFxPicker.open{display:block;animation:pop .22s}
 .voiceFxTitle{font-size:13px;font-weight:900;color:var(--slate);margin:0 4px 8px}
-.voiceFxRow{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none}
-.voiceFxRow::-webkit-scrollbar{display:none}
+.voiceFxGroups{display:grid;gap:10px}
+.voiceFxGroupLabel{font-size:11px;font-weight:1000;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin:0 4px 6px}
+.voiceFxRow{display:flex;gap:8px;flex-wrap:wrap;padding:2px}
+#voicePreviewFxRow{max-height:min(34vh,300px);overflow-y:auto;padding-right:2px}
 .voiceFxChip{flex:none;border:2px solid var(--line);background:var(--ice2);color:var(--ink);border-radius:999px;
   padding:9px 13px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;white-space:nowrap}
 .voiceFxChip.sel{background:linear-gradient(135deg,#A855F7,#EC4899);border-color:transparent;color:#fff}
@@ -821,7 +823,7 @@ body.dark .scorePill{background:linear-gradient(135deg,#3a2c07,#123a5c);color:#f
   <div id="replyBar"><span id="replyText"></span><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
   <div id="voiceFxPicker" aria-label="Voice effect">
     <p class="voiceFxTitle">🎚️ Voice effect — pick before recording, or change it in preview</p>
-    <div class="voiceFxRow" id="voiceFxRow"></div>
+    <div class="voiceFxGroups" id="voiceFxRow"></div>
   </div>
   <div id="voiceBar" aria-live="polite">
     <span class="voiceDot"></span><span id="voiceTimer">0:00</span>
@@ -836,7 +838,7 @@ body.dark .scorePill{background:linear-gradient(135deg,#3a2c07,#123a5c);color:#f
       <div id="voicePreviewWave" aria-hidden="true"></div>
       <div class="voicePreviewMeta"><b id="voicePreviewTitle">Voice message</b><small id="voicePreviewTime">0:00</small></div>
     </div>
-    <div class="voiceFxRow" id="voicePreviewFxRow"></div>
+    <div class="voiceFxGroups" id="voicePreviewFxRow"></div>
     <div class="voicePreviewBtns">
       <button id="voicePreviewDelete">🗑 Delete</button>
       <button id="voicePreviewSend">Send voice ➤</button>
@@ -1362,14 +1364,30 @@ if(localStorage.getItem('ttb_dark')==='1') setDark(true);
    A quick tap locks recording (hands-free); ■ stops to preview.
    Effects are rendered on this phone with WebAudio before sending.
    The server only relays the finished audio to the current partner. */
-const VOICE_EFFECTS = [
-  { id: 'normal', label: '🎤 Normal' },
-  { id: 'baby', label: '👶 Baby / chikon gola' },
-  { id: 'deep', label: '🐻 Mota gola' },
-  { id: 'robot', label: '🤖 Robot' },
-  { id: 'echo', label: '🏛️ Echo / hall' },
-  { id: 'chipmunk', label: '🐿️ Chipmunk' },
+const VOICE_EFFECT_GROUPS = [
+  { id: 'fun', label: '✨ Fun', effects: [
+    { id: 'normal', label: '🎤 Normal' },
+    { id: 'baby', label: '👶 Baby / chikon gola' },
+    { id: 'deep', label: '🐻 Mota gola' },
+    { id: 'robot', label: '🤖 Robot' },
+    { id: 'echo', label: '🏛️ Echo / hall' },
+    { id: 'chipmunk', label: '🐿️ Chipmunk' },
+  ] },
+  // Character-inspired archetype effects only — these are pitch/EQ/space
+  // presets rendered locally, not cloned actor or character voices.
+  { id: 'heroes', label: '🦸 Heroes', effects: [
+    { id: 'thor', label: '⚡ Thor-inspired' },
+    { id: 'captain-america', label: '🛡️ Captain America-inspired' },
+    { id: 'iron-man', label: '🦾 Iron Man-inspired' },
+    { id: 'doctor-doom', label: '🟢 Doctor Doom-inspired' },
+    { id: 'loki', label: '🐍 Loki-inspired' },
+    { id: 'black-widow', label: '🕷️ Black Widow-inspired' },
+    { id: 'agent-carter', label: '🎙️ Agent Carter-inspired' },
+    { id: 'wonder-woman', label: '⭐ Wonder Woman-inspired' },
+    { id: 'ms-marvel', label: '🌟 Ms Marvel-inspired' },
+  ] },
 ];
+const VOICE_EFFECTS = VOICE_EFFECT_GROUPS.flatMap(group => group.effects);
 const VOICE_EFFECT_LABEL = Object.fromEntries(VOICE_EFFECTS.map(e => [e.id, e.label]));
 let selectedVoiceEffect = 'normal';
 let voiceRecording = null;
@@ -1392,13 +1410,26 @@ function updateComposerButtons() {
 }
 function renderVoiceFxRows() {
   for (const rowId of ['voiceFxRow', 'voicePreviewFxRow']) {
-    const row = $(rowId); row.innerHTML = '';
-    VOICE_EFFECTS.forEach(fx => {
-      const b = document.createElement('button');
-      b.className = 'voiceFxChip' + (fx.id === selectedVoiceEffect ? ' sel' : '');
-      b.textContent = fx.label;
-      b.onclick = () => selectVoiceEffect(fx.id);
-      row.appendChild(b);
+    const container = $(rowId); container.innerHTML = '';
+    VOICE_EFFECT_GROUPS.forEach(group => {
+      const section = document.createElement('div');
+      section.className = 'voiceFxGroup';
+      section.dataset.group = group.id;
+      const heading = document.createElement('p');
+      heading.className = 'voiceFxGroupLabel';
+      heading.textContent = group.label;
+      const row = document.createElement('div');
+      row.className = 'voiceFxRow';
+      group.effects.forEach(fx => {
+        const b = document.createElement('button');
+        b.className = 'voiceFxChip' + (fx.id === selectedVoiceEffect ? ' sel' : '');
+        b.dataset.effect = fx.id;
+        b.textContent = fx.label;
+        b.onclick = () => selectVoiceEffect(fx.id);
+        row.appendChild(b);
+      });
+      section.append(heading, row);
+      container.appendChild(section);
     });
   }
   $('voiceFxBtn').classList.toggle('hasFx', selectedVoiceEffect !== 'normal');
@@ -1510,9 +1541,19 @@ async function applyVoiceEffect(originalBlob, effect, originalDuration, recorded
     };
   }
   const decoded = await decodeVoiceBlob(originalBlob);
-  const rates = { baby: 1.45, deep: 0.68, robot: 0.92, echo: 1, chipmunk: 1.85 };
+  const rates = {
+    baby: 1.45, deep: 0.68, robot: 0.92, echo: 1, chipmunk: 1.85,
+    thor: 0.74, 'captain-america': 0.95, 'iron-man': 0.96,
+    'doctor-doom': 0.68, loki: 1.08, 'black-widow': 1.18,
+    'agent-carter': 1.1, 'wonder-woman': 1.14, 'ms-marvel': 1.3,
+  };
   const rate = rates[effect] || 1;
-  const tail = effect === 'echo' ? 1.4 : 0.08;
+  const tails = {
+    echo: 1.4, thor: 1.25, 'captain-america': 0.45, 'iron-man': 0.35,
+    'doctor-doom': 1.35, loki: 0.55, 'black-widow': 0.4,
+    'agent-carter': 0.3, 'wonder-woman': 0.8, 'ms-marvel': 0.35,
+  };
+  const tail = tails[effect] ?? 0.08;
   const outDuration = decoded.duration / rate + tail;
   const sampleRate = 44100;
   const ctx = new OfflineAudioContext(1, Math.ceil(outDuration * sampleRate), sampleRate);
@@ -1525,42 +1566,139 @@ async function applyVoiceEffect(originalBlob, effect, originalDuration, recorded
   compressor.threshold.value = -18; compressor.ratio.value = 6;
   master.connect(compressor); compressor.connect(ctx.destination);
 
-  if (effect === 'baby' || effect === 'chipmunk') {
-    const highpass = ctx.createBiquadFilter(); highpass.type = 'highpass';
-    highpass.frequency.value = effect === 'baby' ? 260 : 420;
-    const presence = ctx.createBiquadFilter(); presence.type = 'peaking';
-    presence.frequency.value = effect === 'baby' ? 3200 : 4200; presence.gain.value = 5;
-    source.connect(highpass); highpass.connect(presence); presence.connect(master);
-  } else if (effect === 'deep') {
-    const lowpass = ctx.createBiquadFilter(); lowpass.type = 'lowpass'; lowpass.frequency.value = 950;
-    const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 180; bass.gain.value = 9;
-    source.connect(lowpass); lowpass.connect(bass); bass.connect(master);
-  } else if (effect === 'robot') {
-    // Ring modulation + band-pass + a little grit = unmistakably robot.
+  const filter = (type, frequency, gain, q) => {
+    const node = ctx.createBiquadFilter();
+    node.type = type; node.frequency.value = frequency;
+    if (gain !== undefined) node.gain.value = gain;
+    if (q !== undefined) node.Q.value = q;
+    return node;
+  };
+  const chain = (input, nodes, output = master) => {
+    let current = input;
+    nodes.forEach(node => { current.connect(node); current = node; });
+    current.connect(output);
+    return current;
+  };
+  const addSpace = (input, { delayTime = 0.24, feedback = 0.32, wet = 0.3,
+      hallSeconds = 1.4, hallWet = 0.22, lowpass = 3000 } = {}) => {
+    if (delayTime > 0 && wet > 0) {
+      const delay = ctx.createDelay(1); delay.delayTime.value = delayTime;
+      const fb = ctx.createGain(); fb.gain.value = feedback;
+      const damp = filter('lowpass', lowpass);
+      const delayWet = ctx.createGain(); delayWet.gain.value = wet;
+      input.connect(delay); delay.connect(damp); damp.connect(fb);
+      fb.connect(delay); damp.connect(delayWet); delayWet.connect(master);
+    }
+    if (hallSeconds > 0 && hallWet > 0) {
+      const convolver = ctx.createConvolver();
+      convolver.buffer = makeImpulse(ctx, hallSeconds, 2.6);
+      const wetGain = ctx.createGain(); wetGain.gain.value = hallWet;
+      input.connect(convolver); convolver.connect(wetGain); wetGain.connect(master);
+    }
+  };
+  const addRing = (input, frequency, wet, bandpassFrequency) => {
     const ring = ctx.createGain(); ring.gain.value = 0;
-    const oscillator = ctx.createOscillator(); oscillator.type = 'sine'; oscillator.frequency.value = 55;
+    const oscillator = ctx.createOscillator(); oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
     const oscGain = ctx.createGain(); oscGain.gain.value = 1;
     oscillator.connect(oscGain); oscGain.connect(ring.gain);
-    const bandpass = ctx.createBiquadFilter(); bandpass.type = 'bandpass';
-    bandpass.frequency.value = 1250; bandpass.Q.value = 0.8;
+    const wetGain = ctx.createGain(); wetGain.gain.value = wet;
+    input.connect(ring);
+    chain(ring, [filter('bandpass', bandpassFrequency, undefined, 0.8)], wetGain);
+    wetGain.connect(master);
+    oscillator.start(); oscillator.stop(outDuration);
+  };
+  const addChorus = (input, wet = 0.18) => {
+    const delay = ctx.createDelay(0.08); delay.delayTime.value = 0.018;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.65;
+    const depth = ctx.createGain(); depth.gain.value = 0.006;
+    const wetGain = ctx.createGain(); wetGain.gain.value = wet;
+    lfo.connect(depth); depth.connect(delay.delayTime);
+    input.connect(delay); delay.connect(wetGain); wetGain.connect(master);
+    lfo.start(); lfo.stop(outDuration);
+  };
+
+  if (effect === 'baby' || effect === 'chipmunk') {
+    chain(source, [
+      filter('highpass', effect === 'baby' ? 260 : 420),
+      filter('peaking', effect === 'baby' ? 3200 : 4200, 5),
+    ]);
+  } else if (effect === 'deep') {
+    chain(source, [filter('lowpass', 950), filter('lowshelf', 180, 9)]);
+  } else if (effect === 'robot') {
+    // Ring modulation + band-pass + a little grit = unmistakably robot.
     const shaper = ctx.createWaveShaper();
     const curve = new Float32Array(256);
     for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(2.2 * x); }
     shaper.curve = curve;
-    source.connect(ring); ring.connect(bandpass); bandpass.connect(shaper); shaper.connect(master);
+    const ring = ctx.createGain(); ring.gain.value = 0;
+    const oscillator = ctx.createOscillator(); oscillator.type = 'sine'; oscillator.frequency.value = 55;
+    const oscGain = ctx.createGain(); oscGain.gain.value = 1;
+    oscillator.connect(oscGain); oscGain.connect(ring.gain);
+    source.connect(ring);
+    chain(ring, [filter('bandpass', 1250, undefined, 0.8), shaper]);
     oscillator.start(); oscillator.stop(outDuration);
   } else if (effect === 'echo') {
     const dry = ctx.createGain(); dry.gain.value = 0.82;
     source.connect(dry); dry.connect(master);
-    const delay = ctx.createDelay(1); delay.delayTime.value = 0.28;
-    const feedback = ctx.createGain(); feedback.gain.value = 0.42;
-    const delayFilter = ctx.createBiquadFilter(); delayFilter.type = 'lowpass'; delayFilter.frequency.value = 2600;
-    const wet = ctx.createGain(); wet.gain.value = 0.48;
-    source.connect(delay); delay.connect(delayFilter); delayFilter.connect(feedback);
-    feedback.connect(delay); delayFilter.connect(wet); wet.connect(master);
-    const convolver = ctx.createConvolver(); convolver.buffer = makeImpulse(ctx, 1.8, 2.6);
-    const hallWet = ctx.createGain(); hallWet.gain.value = 0.32;
-    source.connect(convolver); convolver.connect(hallWet); hallWet.connect(master);
+    addSpace(source, { delayTime: 0.28, feedback: 0.42, wet: 0.48,
+      hallSeconds: 1.8, hallWet: 0.32, lowpass: 2600 });
+  } else if (effect === 'thor') {
+    // Deep heroic body with a long thunder-like hall tail.
+    chain(source, [filter('lowpass', 2400), filter('lowshelf', 150, 10),
+      filter('peaking', 650, 3)]);
+    addSpace(source, { delayTime: 0.19, feedback: 0.34, wet: 0.34,
+      hallSeconds: 2.2, hallWet: 0.38, lowpass: 1900 });
+  } else if (effect === 'captain-america') {
+    // Clear, steady, heroic presence with a short room.
+    chain(source, [filter('highpass', 85), filter('peaking', 2600, 4),
+      filter('lowshelf', 220, 3)]);
+    addSpace(source, { delayTime: 0.11, feedback: 0.16, wet: 0.16,
+      hallSeconds: 0.8, hallWet: 0.16, lowpass: 4200 });
+  } else if (effect === 'iron-man') {
+    // Dry voice plus metallic suit resonance, rather than a full robot.
+    chain(source, [filter('highpass', 130), filter('peaking', 1800, 4)]);
+    addRing(source, 82, 0.52, 1650);
+    addSpace(source, { delayTime: 0.07, feedback: 0.2, wet: 0.2,
+      hallSeconds: 0.65, hallWet: 0.14, lowpass: 3600 });
+  } else if (effect === 'doctor-doom') {
+    // Dark villain weight, muffled armor and a cavernous tail.
+    chain(source, [filter('lowpass', 780), filter('lowshelf', 130, 11),
+      filter('peaking', 420, 4)]);
+    addRing(source, 42, 0.2, 650);
+    addSpace(source, { delayTime: 0.31, feedback: 0.4, wet: 0.36,
+      hallSeconds: 2.4, hallWet: 0.4, lowpass: 1500 });
+  } else if (effect === 'loki') {
+    // Smooth, sly lift with gentle chorus and a short magical slap.
+    chain(source, [filter('highpass', 110), filter('peaking', 3300, 4),
+      filter('lowshelf', 240, 2)]);
+    addChorus(source, 0.2);
+    addSpace(source, { delayTime: 0.13, feedback: 0.24, wet: 0.22,
+      hallSeconds: 1, hallWet: 0.2, lowpass: 4600 });
+  } else if (effect === 'black-widow') {
+    // Confident female lift: crisp, close and controlled.
+    chain(source, [filter('highpass', 175), filter('peaking', 3100, 5),
+      filter('highshelf', 6500, 2)]);
+    addSpace(source, { delayTime: 0.09, feedback: 0.14, wet: 0.14,
+      hallSeconds: 0.7, hallWet: 0.13, lowpass: 5200 });
+  } else if (effect === 'agent-carter') {
+    // Classic radio warmth: lifted voice, softened edges, small room.
+    chain(source, [filter('highpass', 240), filter('lowpass', 3600),
+      filter('peaking', 1500, 4), filter('lowshelf', 300, 3)]);
+    addSpace(source, { delayTime: 0.08, feedback: 0.12, wet: 0.12,
+      hallSeconds: 0.6, hallWet: 0.12, lowpass: 3000 });
+  } else if (effect === 'wonder-woman') {
+    // Heroic female presence with warm body and a bright hall.
+    chain(source, [filter('highpass', 120), filter('lowshelf', 210, 5),
+      filter('peaking', 2900, 5), filter('highshelf', 7000, 2)]);
+    addSpace(source, { delayTime: 0.16, feedback: 0.26, wet: 0.26,
+      hallSeconds: 1.5, hallWet: 0.3, lowpass: 4800 });
+  } else if (effect === 'ms-marvel') {
+    // Young, bright and energetic with a tiny sparkle echo.
+    chain(source, [filter('highpass', 235), filter('peaking', 3900, 6),
+      filter('highshelf', 7600, 4)]);
+    addSpace(source, { delayTime: 0.1, feedback: 0.18, wet: 0.18,
+      hallSeconds: 0.75, hallWet: 0.15, lowpass: 6200 });
   } else {
     source.connect(master);
   }
