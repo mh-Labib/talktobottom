@@ -675,7 +675,18 @@ if (!deviceId) { deviceId = crypto.randomUUID ? crypto.randomUUID() : 'd' + Math
 const socket = io(SERVER || undefined, { auth: { deviceId } });
 
 let scope = 'worldwide', replyTo = null, soundOn = false, alertsOn = true, inChat = false, isBotChat = false, searchHintTimer = null;
-function show(id){
+/* ---- phone back-button navigation ----
+   History stack mirrors the screens: home(landing) is depth 0, so Back
+   there exits the site normally. Chat/searching sit at depth 1 (rules and
+   searching are replaced, never stacked), Speedies/Saved opened over a
+   chat push on top — so Back goes Speedies -> chat (chat stays connected)
+   -> home -> exit. Overlays (Speedy viewer/camera/modals) push their own
+   entry so Back closes them first. */
+let currentScreen = 'landing', navDepth = 0, currentOverlay = null;
+let searchingActive = false, chatSessionActive = false;
+function navState(screen, overlay, depth){ return { kotha: 1, screen: screen, overlay: overlay || null, depth: depth }; }
+function renderScreen(id){
+  currentScreen = id;
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $(id).classList.add('active');
   document.body.classList.toggle('chatting', id === 'chatScreen');
@@ -683,6 +694,99 @@ function show(id){
   syncViewport();
   if (id === 'chatScreen') scrollMsgs(true);
 }
+function show(id, mode){
+  mode = mode || 'push';
+  if (id === currentScreen && mode === 'push') { renderScreen(id); return; } // no duplicate entries
+  if (mode !== 'none') closeOverlaysExcept(null);
+  renderScreen(id);
+  if (mode === 'push') { navDepth++; currentOverlay = null; history.pushState(navState(id, null, navDepth), ''); }
+  else if (mode === 'replace') { currentOverlay = null; history.replaceState(navState(id, null, navDepth), ''); }
+  /* mode 'none': popstate already moved us; caller syncs navDepth/overlay */
+}
+let lastGoBackAt = 0;
+function goBack(fallback){
+  const now = Date.now();
+  if (now - lastGoBackAt < 350) return; // double-tap must not skip a level
+  lastGoBackAt = now;
+  if (navDepth > 0) history.back();
+  else if (fallback) fallback();
+}
+function pushOverlay(name){
+  if (currentOverlay === name) return;
+  if (currentOverlay) { // one overlay replaces another (camera -> confirm): same depth
+    currentOverlay = name;
+    history.replaceState(navState(currentScreen, name, navDepth), '');
+    return;
+  }
+  navDepth++; currentOverlay = name;
+  history.pushState(navState(currentScreen, name, navDepth), '');
+}
+function requestCloseOverlay(name, rawClose){
+  if (currentOverlay === name && navDepth > 0) goBack(rawClose);
+  else rawClose();
+}
+function closeOverlaysExcept(overlay){
+  $('menu').classList.remove('open');
+  $('reactBar').classList.remove('open');
+  if (overlay !== 'viewer') closeSpeedyViewerRaw(true);
+  if (overlay !== 'camera') closeSpeedyCamera();
+  if (overlay !== 'save') $('saveModal').classList.remove('open');
+  if (overlay !== 'confirm') $('speedyConfirm').classList.remove('open');
+}
+function endChatLocal(){
+  inChat = false; isBotChat = false; chatSessionActive = false;
+  $('humanBtn').classList.remove('show');
+  $('menu').classList.remove('open');
+  $('typing').textContent = '';
+  clearReply();
+}
+window.addEventListener('popstate', e => {
+  const st = e.state;
+  if (!st || !st.kotha) return; // foreign entry: browser handles it (exit home normally)
+  const target = st.screen, overlay = st.overlay || null, leaving = currentScreen;
+  /* Leaving for real (not just browsing Speedies/Saved over the top):
+     cancel a search / end a chat so nobody is left hanging. Returning
+     Speedies -> chat does neither, so the chat stays connected. */
+  if (leaving === 'searching' && searchingActive && target !== 'searching' && target !== 'speediesScreen' && target !== 'savedScreen') {
+    searchingActive = false; clearTimeout(searchHintTimer); socket.emit('end');
+  }
+  if (leaving === 'chatScreen' && chatSessionActive && target !== 'chatScreen' && target !== 'speediesScreen' && target !== 'savedScreen') {
+    endChatLocal(); socket.emit('end');
+  }
+  /* Stale transient screen (e.g. searching entry under a chat that was
+     matched while browsing Speedies, or Forward into an ended chat):
+     skip straight past it instead of showing a dead screen. */
+  if (((target === 'searching' && !searchingActive) || (target === 'chatScreen' && !chatSessionActive)) && st.depth > 0) {
+    history.back();
+    return;
+  }
+  closeOverlaysExcept(overlay);
+  navDepth = st.depth; currentOverlay = overlay;
+  renderScreen(target);
+  /* Forward into an overlay entry: reopen what can be reopened. */
+  if (overlay === 'viewer' && !$('speedyViewer').classList.contains('open')) {
+    if (speedies[svIndex]) { $('speedyViewer').classList.add('open'); paintSpeedyViewer(); }
+    else { currentOverlay = null; history.replaceState(navState(target, null, navDepth), ''); }
+  } else if (overlay === 'save') {
+    $('saveModal').classList.add('open');
+  } else if (overlay === 'confirm') {
+    if (pendingSpeedyData) $('speedyConfirm').classList.add('open');
+    else { currentOverlay = null; history.replaceState(navState(target, null, navDepth), ''); }
+  } else if (overlay === 'camera') {
+    /* never auto-restart the camera on Forward */
+    currentOverlay = null; history.replaceState(navState(target, null, navDepth), '');
+  }
+});
+history.replaceState(navState('landing', null, 0), '');
+window.addEventListener('pageshow', e => { // bfcache restore: resync with the entry we came back to
+  const st = history.state;
+  if (!e.persisted || !st || !st.kotha) return;
+  navDepth = st.depth;
+  currentOverlay = st.overlay === 'camera' ? null : (st.overlay || null); // camera stream does not survive bfcache
+  if (st.overlay === 'camera') history.replaceState(navState(st.screen, null, navDepth), '');
+  closeOverlaysExcept(currentOverlay);
+  renderScreen(st.screen);
+});
 
 /* ---- mobile keyboard / visual viewport ----
    The glitch: on phones the layout viewport does not shrink when the
@@ -715,12 +819,12 @@ function beep(){ if(!soundOn && !alertsOn) return; try{ const ctx=new (window.Au
 
 socket.on('online', n => { $('onlineCount').textContent = n.toLocaleString(); document.querySelectorAll('.onlineCount2').forEach(e=>e.textContent=n.toLocaleString()); });
 $('startBtn').onclick = () => show('rules');
-$('rulesBack').onclick = () => show('landing');
+$('rulesBack').onclick = () => goBack(() => show('landing', 'replace'));
 $('scopeWorld').onclick = () => { scope='worldwide'; $('scopeWorld').classList.add('sel'); $('scopeBd').classList.remove('sel'); };
 $('scopeBd').onclick = () => { scope='bd'; $('scopeBd').classList.add('sel'); $('scopeWorld').classList.remove('sel'); };
 $('agreeBox').onchange = e => $('goBtn').disabled = !e.target.checked;
-$('goBtn').onclick = () => { show('searching'); socket.emit('find', { scope }); };
-$('cancelSearch').onclick = () => { clearTimeout(searchHintTimer); socket.emit('end'); show('landing'); };
+$('goBtn').onclick = () => { searchingActive = true; show('searching', 'replace'); socket.emit('find', { scope }); };
+$('cancelSearch').onclick = () => goBack(() => { clearTimeout(searchHintTimer); searchingActive = false; socket.emit('end'); show('landing', 'replace'); });
 
 function addSys(t){ const d=document.createElement('div'); d.className='sys'; d.textContent=t; $('msgs').appendChild(d); scrollMsgs(false); }
 function startReply(id, text, who){
@@ -813,7 +917,8 @@ socket.on('reaction', r=>showReaction(r.msgId, r.emoji));
 $('replyCancel').onclick=clearReply;
 
 socket.on('searching', () => {
-  show('searching');
+  searchingActive = true;
+  if (currentScreen !== 'speediesScreen' && currentScreen !== 'savedScreen') show('searching', 'replace');
   $('searchHint').textContent = 'Looking for someone under the same sky — hang on a moment.';
   clearTimeout(searchHintTimer);
   searchHintTimer = setTimeout(() => {
@@ -831,10 +936,11 @@ function showBanner(text, ms){
 function hideBanner(){ clearTimeout(bannerTimer); $('banner').style.display='none'; }
 socket.on('matched', (info) => {
   clearTimeout(searchHintTimer);
+  searchingActive = false; chatSessionActive = true;
   inChat = true; isBotChat = !!info.isBot; pinned = true; replyTo = null; $('replyBar').style.display='none';
   $('typing').textContent='';
   $('humanBtn').classList.remove('show');
-  $('msgs').innerHTML=''; show('chatScreen');
+  $('msgs').innerHTML=''; closeOverlaysExcept(null); show('chatScreen', 'replace');
   const b=$('banner');
   $('saveBtn').disabled = isBotChat;
   $('saveBtn').style.display = isBotChat ? 'none' : '';
@@ -892,12 +998,12 @@ $('msgInput').addEventListener('focus', ()=>{ pinned=true; setTimeout(()=>scroll
 let typingTimer;
 $('msgInput').addEventListener('input',()=>{ socket.emit('typing',true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>socket.emit('typing',false),1200); });
 
-function findNext(){ clearReply(); $('reactBar').classList.remove('open'); socket.emit('end'); inChat=false; isBotChat=false; $('humanBtn').classList.remove('show'); show('searching'); socket.emit('find',{scope}); }
+function findNext(){ clearReply(); $('reactBar').classList.remove('open'); socket.emit('end'); inChat=false; isBotChat=false; chatSessionActive=false; searchingActive=true; $('humanBtn').classList.remove('show'); show('searching', 'replace'); socket.emit('find',{scope}); }
 $('nextBtn').onclick=findNext;
 $('humanBtn').onclick=findNext;
 $('menuBtn').onclick=()=>$('menu').classList.toggle('open');
 document.addEventListener('click',e=>{ if(!e.target.closest('.chathead')) $('menu').classList.remove('open'); });
-$('endBtn').onclick=()=>{ socket.emit('end'); inChat=false; isBotChat=false; $('humanBtn').classList.remove('show'); $('menu').classList.remove('open'); show('landing'); };
+$('endBtn').onclick=()=>{ $('menu').classList.remove('open'); goBack(() => { socket.emit('end'); endChatLocal(); show('landing', 'replace'); }); };
 $('blockBtn').onclick=()=>{ if(isBotChat) return; socket.emit('block'); $('menu').classList.remove('open'); };
 $('reportBtn').onclick=()=>{ if(isBotChat) return; socket.emit('report',{reason:'user report'}); $('menu').classList.remove('open'); };
 $('soundBtn').onclick=()=>{ soundOn=!soundOn; $('soundSw').classList.toggle('on',soundOn); };
@@ -923,7 +1029,7 @@ function openSpeedies(from){
 $('speediesOpenBtn').onclick = () => openSpeedies(inChat ? 'chatScreen' : 'landing');
 $('speediesHeroBtn').onclick = () => openSpeedies('landing');
 $('chatSpeediesBtn').onclick = () => { $('menu').classList.remove('open'); $('reactBar').classList.remove('open'); $('msgInput').blur(); openSpeedies('chatScreen'); };
-$('speediesBack').onclick = () => show(speediesReturnTo);
+$('speediesBack').onclick = () => goBack(() => show(speediesReturnTo, 'replace'));
 function speedyTimeLeft(sp){
   const ms = sp.expiresAt - Date.now();
   if (ms <= 0) return 'expiring';
@@ -1040,22 +1146,26 @@ socket.on('speedyReported', () => { /* tile already removed via speedyRemoved */
 let camStream = null, camFacing = 'user';
 async function openSpeedyCamera(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('speedyInput').click(); return; }
+  let stream;
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({
+    stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: camFacing, width: { ideal: 1080 }, height: { ideal: 1350 } }, audio: false });
   } catch (e) { $('speedyInput').click(); return; } // denied/unavailable -> gallery
+  if (currentScreen !== 'speediesScreen') { stream.getTracks().forEach(t => t.stop()); return; } // backed out while asking
+  camStream = stream;
   const v = $('camVideo');
   v.srcObject = camStream;
   v.classList.toggle('mirror', camFacing === 'user');
   $('speedyCamera').classList.add('open');
+  pushOverlay('camera');
 }
 function closeSpeedyCamera(){
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
   $('camVideo').srcObject = null;
   $('speedyCamera').classList.remove('open');
 }
-$('camCancel').onclick = closeSpeedyCamera;
-$('camGallery').onclick = () => { closeSpeedyCamera(); $('speedyInput').click(); };
+$('camCancel').onclick = () => requestCloseOverlay('camera', closeSpeedyCamera);
+$('camGallery').onclick = () => { requestCloseOverlay('camera', closeSpeedyCamera); setTimeout(() => $('speedyInput').click(), 90); };
 $('camFlip').onclick = async () => {
   camFacing = camFacing === 'user' ? 'environment' : 'user';
   closeSpeedyCamera(); openSpeedyCamera();
@@ -1073,6 +1183,7 @@ $('camCapture').onclick = () => {
   closeSpeedyCamera();
   $('speedyPreview').src = pendingSpeedyData;
   $('speedyConfirm').classList.add('open');
+  pushOverlay('confirm');
 };
 $('speedyRetake').onclick = () => { pendingSpeedyData = null; $('speedyConfirm').classList.remove('open'); openSpeedyCamera(); };
 
@@ -1091,22 +1202,25 @@ $('speedyInput').addEventListener('change', () => {
     URL.revokeObjectURL(img.src);
     $('speedyPreview').src = pendingSpeedyData;
     $('speedyConfirm').classList.add('open');
+    pushOverlay('confirm');
   };
   img.onerror = () => alert('That photo could not be read — please try another one.');
   img.src = URL.createObjectURL(file);
 });
-$('speedyCancel').onclick = () => { pendingSpeedyData = null; $('speedyConfirm').classList.remove('open'); };
+$('speedyCancel').onclick = () => { pendingSpeedyData = null; requestCloseOverlay('confirm', () => $('speedyConfirm').classList.remove('open')); };
 $('speedySend').onclick = () => {
   if (!pendingSpeedyData) return;
   socket.emit('speedyUpload', { dataUrl: pendingSpeedyData });
   pendingSpeedyData = null;
-  $('speedyConfirm').classList.remove('open');
+  requestCloseOverlay('confirm', () => $('speedyConfirm').classList.remove('open'));
 };
 
 /* fullscreen tap-through viewer (no download UI) */
 function openSpeedyViewer(i){
+  if (!speedies[i]) return;
   svIndex = i;
   $('speedyViewer').classList.add('open');
+  pushOverlay('viewer');
   paintSpeedyViewer();
 }
 function paintSpeedyViewer(dir){
@@ -1126,10 +1240,13 @@ function paintSpeedyViewer(dir){
     seg.appendChild(bar);
   });
 }
-function closeSpeedyViewer(){
+function closeSpeedyViewerRaw(keepIndex){
   $('speedyViewer').classList.remove('open');
   $('svImg').removeAttribute('src');
-  svIndex = -1;
+  if (!keepIndex) svIndex = -1;
+}
+function closeSpeedyViewer(){
+  requestCloseOverlay('viewer', () => closeSpeedyViewerRaw(false));
 }
 $('svCloseBtn').onclick = closeSpeedyViewer;
 $('svNext').onclick = () => { if (svIndex < speedies.length - 1) { svIndex++; paintSpeedyViewer('next'); } else closeSpeedyViewer(); };
@@ -1152,28 +1269,35 @@ setInterval(() => { if ($('speediesScreen').classList.contains('active')) render
 
 /* modals: backdrop tap + Esc close */
 document.querySelectorAll('.modal').forEach(m=>{
-  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
+  m.addEventListener('click', e=>{
+    if(e.target!==m) return;
+    const name = m.id === 'saveModal' ? 'save' : m.id === 'speedyConfirm' ? 'confirm' : null;
+    if (name) requestCloseOverlay(name, () => m.classList.remove('open'));
+    else m.classList.remove('open');
+  });
 });
 document.addEventListener('keydown', e=>{
   if(e.key==='Escape'){
-    document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
     $('reactBar').classList.remove('open');
-    if($('speedyViewer').classList.contains('open')) closeSpeedyViewer();
-    if($('speedyCamera').classList.contains('open')) closeSpeedyCamera();
+    if (currentOverlay === 'viewer') closeSpeedyViewer();
+    else if (currentOverlay === 'camera') requestCloseOverlay('camera', closeSpeedyCamera);
+    else if (currentOverlay === 'save') requestCloseOverlay('save', () => $('saveModal').classList.remove('open'));
+    else if (currentOverlay === 'confirm') requestCloseOverlay('confirm', () => $('speedyConfirm').classList.remove('open'));
+    else document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
   }
 });
 
 $('saveBtn').onclick=()=>{
   if(isBotChat){ addSys('🤖 Kotha Bot is an AI companion, so it cannot be saved as a stranger.'); return; }
   if(!inChat){ addSys('Connect with a stranger first.'); return; }
-  $('saveModal').classList.add('open'); $('saveName').focus();
+  $('saveModal').classList.add('open'); pushOverlay('save'); $('saveName').focus();
 };
-$('saveCancel').onclick=()=>$('saveModal').classList.remove('open');
-$('saveConfirm').onclick=()=>{ const n=$('saveName').value.trim(); if(!n) return; socket.emit('saveStranger',{name:n}); $('saveName').value=''; $('saveModal').classList.remove('open'); };
+$('saveCancel').onclick=()=>requestCloseOverlay('save', () => $('saveModal').classList.remove('open'));
+$('saveConfirm').onclick=()=>{ const n=$('saveName').value.trim(); if(!n) return; socket.emit('saveStranger',{name:n}); $('saveName').value=''; requestCloseOverlay('save', () => $('saveModal').classList.remove('open')); };
 $('saveName').addEventListener('keydown',e=>{ if(e.key==='Enter') $('saveConfirm').click(); });
 
 $('savedOpenBtn').onclick=()=>{ show('savedScreen'); socket.emit('savedList'); };
-$('savedBack').onclick=()=>show(inChat?'chatScreen':'landing');
+$('savedBack').onclick=()=>goBack(()=>show(inChat?'chatScreen':'landing', 'replace'));
 socket.on('savedListRefresh',()=>socket.emit('savedList'));
 socket.on('savedList', list => {
   const box=$('savedList'); box.innerHTML='';
