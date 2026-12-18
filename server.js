@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
 const { createBotSession, botGreeting, getBotReply, botBrainMode } = require('./bot-brain');
+const Games = require('./games');
 
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'store.json');
@@ -145,7 +146,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // the service down after ~15 idle minutes and freeze the next visitor.
 app.get('/health', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size, speediesStorage: cloudinaryOn ? 'cloudinary' : 'memory', speediesLoaded, botChats: botSessions.size, botBrain: botBrainMode, uptime: Math.round(process.uptime()) });
+  res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size, speediesStorage: cloudinaryOn ? 'cloudinary' : 'memory', speediesLoaded, botChats: botSessions.size, botBrain: botBrainMode, games: activeGames.size, uptime: Math.round(process.uptime()) });
 });
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 2 * 1024 * 1024 });
@@ -238,6 +239,102 @@ let queue = []; // {socket, scope}
 const partnerOf = new Map(); // socketId -> socketId
 const roomLog = new Map();   // socketId -> [{from:'me'|'stranger', text}] (memory only, for reports)
 
+
+// ---------- mini-games (2-player, server-authoritative; see games.js) ----------
+// Invite flow: one side taps a game -> partner gets accept/decline popup ->
+// accept starts a synced game, decline/timeout/cancel posts a system
+// message in chat (like 'left the chat'). Kotha Bot auto-accepts and plays
+// simple AI as player 1, still clearly labelled AI everywhere.
+const GAME_INVITE_MS = Number(process.env.GAME_INVITE_MS ?? 30000);
+const activeGames = new Map();   // socketId -> {g, players:[idA,idB|'bot'], wins:[a,b], timers:[]}
+const pendingInvites = new Map(); // inviter socketId -> {game, to, timer}
+const pairWins = new Map();      // sorted socket ids -> [winsA, winsB] for this pairing
+
+function gamePartnerId(socket){
+  if (botSessions.has(socket.id)) return 'bot';
+  return partnerOf.get(socket.id) || null;
+}
+function winsFor(a, b){
+  const k=[a,b].sort().join(':');
+  if(!pairWins.has(k)) pairWins.set(k,[0,0]);
+  return pairWins.get(k);
+}
+function emitGameState(rec){
+  rec.players.forEach((id,p)=>{
+    if(id==='bot') return;
+    const sock=io.sockets.sockets.get(id);
+    if(sock) sock.emit('gameState', { ...Games.view(rec.g,p), wins: rec.players[0]===id?rec.wins:[rec.wins[1],rec.wins[0]] });
+  });
+}
+function clearGameTimers(rec){ (rec.timers||[]).forEach(t=>{clearTimeout(t);clearInterval(t);}); rec.timers=[]; }
+function endActiveGame(socketId, notifyText){
+  const rec=activeGames.get(socketId); if(!rec) return;
+  clearGameTimers(rec);
+  rec.players.forEach(id=>{ if(id!=='bot') activeGames.delete(id); });
+  if(notifyText) rec.players.forEach(id=>{
+    if(id!=='bot'&&id!==socketId) io.to(id).emit('gameEnded',{text:notifyText});
+  });
+}
+function cancelInvite(socketId, reason){
+  const inv=pendingInvites.get(socketId); if(!inv) return false;
+  clearTimeout(inv.timer); pendingInvites.delete(socketId);
+  if(inv.to!=='bot') io.to(inv.to).emit('gameInviteGone',{game:inv.game,reason});
+  return true;
+}
+function scheduleBotGameMove(rec){
+  if(rec.players[1]!=='bot'||rec.g.over) return;
+  const fast={flappy:150,chicken:160,slap:150,wrestle:230,rope:230,spike:280,crash:300,
+              hammer:220,darts:220,archery:220,stack:220};
+  const base=fast[rec.g.type];
+  const delay = base ? base+Math.random()*220 : 650+Math.random()*800;
+  const t=setTimeout(()=>{
+    if(activeGames.get(rec.players[0])!==rec||rec.g.over) return;
+    if(Games.botShouldMove(rec.g)){
+      const mv=Games.botMove(rec.g);
+      if(mv && Games.applyMove(rec.g,1,mv)) afterGameMove(rec);
+      else if(mv) emitGameState(rec);
+    }
+    scheduleBotGameMove(rec);
+  }, delay);
+  rec.timers.push(t);
+}
+function afterGameMove(rec){
+  if(rec.g.over && !rec.counted){
+    rec.counted=true;
+    if(rec.g.winner===0||rec.g.winner===1) rec.wins[rec.g.winner]++;
+    rec.players.forEach(id=>{ if(id!=='bot')
+      io.to(id).emit('gameSystem',{text:'🎮 '+rec.g.name+' finished — '+
+        (rec.g.winner===-1?'it was a draw!':(rec.players[rec.g.winner]===id?'you won! 🏆':(rec.players[rec.g.winner]==='bot'?'Kotha Bot won.':'the stranger won.')))}); });
+  }
+  emitGameState(rec);
+}
+function startGame(inviterId, partnerId, type){
+  const g=Games.createGame(type);
+  const wins=winsFor(inviterId, partnerId==='bot'?'bot:'+inviterId:partnerId);
+  // wins array is keyed by sorted ids; orient to [inviter, partner]
+  const sorted=[inviterId, partnerId==='bot'?'bot:'+inviterId:partnerId].sort();
+  const oriented = sorted[0]===inviterId ? wins : [wins[1],wins[0]];
+  const rec={g, players:[inviterId,partnerId], wins:oriented, rawWins:wins, sorted, timers:[], counted:false};
+  // keep rec.wins writes flowing into the stored pair wins
+  rec.wins=new Proxy(oriented,{set(t,k,v){t[k]=v;
+    if(sorted[0]===inviterId) wins[k]=v; else wins[1-k]=v; return true;}});
+  activeGames.set(inviterId,rec);
+  if(partnerId!=='bot') activeGames.set(partnerId,rec);
+  rec.players.forEach((id,p)=>{ if(id!=='bot')
+    io.to(id).emit('gameStart',{game:type,name:g.name,icon:g.icon,you:p,
+      vsBot:partnerId==='bot'}); });
+  emitGameState(rec);
+  if(Games.REALTIME.has(type)){
+    const iv=setInterval(()=>{
+      if(activeGames.get(inviterId)!==rec){clearInterval(iv);return;}
+      if(Games.tick(rec.g,Date.now())) afterGameMove(rec);
+    }, 40);
+    iv.unref?.(); rec.timers.push(iv);
+  }
+  scheduleBotGameMove(rec);
+  return rec;
+}
+
 function broadcastOnline() { io.emit('online', io.engine.clientsCount); }
 
 function tryMatch(entry) {
@@ -293,6 +390,10 @@ function connectPair(a, b) {
 }
 
 function endPair(socket, notifyPartner = true) {
+  cancelInvite(socket.id, 'left');
+  const _pid0 = partnerOf.get(socket.id);
+  if (_pid0) cancelInvite(_pid0, 'left');
+  endActiveGame(socket.id, notifyPartner ? '🎮 The stranger left, so the game ended.' : null);
   clearBotSession(socket);
   const pid = partnerOf.get(socket.id);
   partnerOf.delete(socket.id); roomLog.delete(socket.id);
@@ -477,6 +578,76 @@ io.on('connection', (socket) => {
       persist();
       removeSpeedy(id); // hidden for everyone + deleted from Cloudinary
     }
+  });
+
+
+  // ----- mini-games -----
+  socket.on('gameCatalog', () => socket.emit('gameCatalog', Games.CATALOG));
+  socket.on('gameRequest', ({ game } = {}) => {
+    if (!Games.byId[game]) return;
+    const pid = gamePartnerId(socket);
+    if (!pid) { socket.emit('gameSystem', { text: '🎮 Connect with a stranger first, then tap a game.' }); return; }
+    if (activeGames.has(socket.id) && !activeGames.get(socket.id).g.over) return;
+    if (pendingInvites.has(socket.id)) return;
+    endActiveGame(socket.id, null); // clear a finished game before a rematch/new one
+    const meta = Games.byId[game];
+    if (pid === 'bot') {
+      socket.emit('gameRequestSent', { game, name: meta.name, vsBot: true });
+      const t = setTimeout(() => {
+        if (!botSessions.has(socket.id) || !socket.connected) return;
+        socket.emit('gameSystem', { text: '🤖 Kotha Bot accepted your ' + meta.name + ' challenge!' });
+        startGame(socket.id, 'bot', game);
+      }, Number(process.env.GAME_BOT_ACCEPT_MS ?? 900));
+      t.unref?.();
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (!pendingInvites.delete(socket.id)) return;
+      socket.emit('gameInviteTimeout', { game });
+      socket.emit('gameSystem', { text: '🎮 The stranger did not answer your ' + meta.name + ' challenge.' });
+      io.to(pid).emit('gameInviteGone', { game, reason: 'timeout' });
+    }, GAME_INVITE_MS);
+    timer.unref?.();
+    pendingInvites.set(socket.id, { game, to: pid, timer });
+    socket.emit('gameRequestSent', { game, name: meta.name, vsBot: false });
+    io.to(pid).emit('gameInvite', { game, name: meta.name, icon: meta.icon, how: meta.how });
+  });
+  socket.on('gameRespond', ({ accept } = {}) => {
+    // find an invite addressed to me
+    let inviterId = null, inv = null;
+    for (const [id, v] of pendingInvites) if (v.to === socket.id) { inviterId = id; inv = v; break; }
+    if (!inv) return;
+    clearTimeout(inv.timer); pendingInvites.delete(inviterId);
+    const meta = Games.byId[inv.game];
+    if (!accept) {
+      io.to(inviterId).emit('gameDeclined', { game: inv.game });
+      io.to(inviterId).emit('gameSystem', { text: '🎮 The stranger declined the game (' + meta.name + ').' });
+      socket.emit('gameSystem', { text: '🎮 You declined the ' + meta.name + ' game.' });
+      return;
+    }
+    if (partnerOf.get(socket.id) !== inviterId) return; // pair changed meanwhile
+    io.to(inviterId).emit('gameSystem', { text: '🎮 The stranger accepted! ' + meta.name + ' started.' });
+    socket.emit('gameSystem', { text: '🎮 You accepted! ' + meta.name + ' started.' });
+    startGame(inviterId, socket.id, inv.game);
+  });
+  socket.on('gameCancel', () => {
+    if (cancelInvite(socket.id, 'cancelled'))
+      socket.emit('gameSystem', { text: '🎮 Game request cancelled.' });
+  });
+  socket.on('gameMove', (move) => {
+    const rec = activeGames.get(socket.id); if (!rec) return;
+    const p = rec.players.indexOf(socket.id); if (p < 0) return;
+    // light rate limit for tap races / paddle updates
+    const now = Date.now();
+    const spammy = Games.REALTIME.has(rec.g.type) ||
+      ['rope','wrestle','stack','hammer','darts','archery','slap'].includes(rec.g.type);
+    if (spammy && now - (socket.data.lastGameMove || 0) < 24) return;
+    socket.data.lastGameMove = now;
+    if (Games.applyMove(rec.g, p, move || {})) afterGameMove(rec);
+  });
+  socket.on('gameLeave', () => {
+    endActiveGame(socket.id, '🎮 The stranger left the game.');
+    cancelInvite(socket.id, 'left');
   });
 
   socket.on('typing', (on) => { const pid = partnerOf.get(socket.id); if (pid) io.to(pid).emit('typing', !!on); });
