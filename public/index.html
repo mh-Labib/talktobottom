@@ -255,6 +255,72 @@ body.dark #msgInput{background:var(--card);border-color:var(--line)}
 #sendBtn{background:linear-gradient(135deg,var(--sky),var(--azure));border:0;width:58px;height:58px;border-radius:50%;
   font-size:21px;cursor:pointer;color:#fff;flex:none;box-shadow:0 12px 26px rgba(14,165,233,.45);transition:.16s}
 #sendBtn:hover{transform:translateY(-2px) rotate(-8deg) scale(1.05)}
+/* voice messages + voice changer */
+.inputWrap{position:relative;flex:1;min-width:0;display:flex}
+.inputWrap #msgInput{width:100%;padding-right:52px}
+#voiceFxBtn{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;
+  border-radius:50%;background:var(--ice);color:var(--azure);font-size:20px;cursor:pointer;display:grid;place-items:center}
+body.dark #voiceFxBtn{color:var(--sky)}
+#voiceFxBtn.hasFx{background:linear-gradient(135deg,#A855F7,#EC4899);color:#fff}
+#micBtn{background:linear-gradient(135deg,#22C55E,#0284C7);border:0;width:58px;height:58px;border-radius:50%;
+  font-size:25px;cursor:pointer;color:#fff;flex:none;box-shadow:0 12px 26px rgba(2,132,199,.4);
+  transition:transform .16s,background .16s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#micBtn.recording{background:linear-gradient(135deg,#EF4444,#EC4899);transform:scale(1.14)}
+#micBtn.cancelArmed{background:#7F1D1D;transform:translateX(-18px) scale(1.05)}
+#voiceFxPicker{display:none;margin:0 4px 8px;background:var(--card);border:2.5px solid var(--line);
+  border-radius:22px;padding:11px;box-shadow:var(--shadow-sm)}
+#voiceFxPicker.open{display:block;animation:pop .22s}
+.voiceFxTitle{font-size:13px;font-weight:900;color:var(--slate);margin:0 4px 8px}
+.voiceFxRow{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.voiceFxRow::-webkit-scrollbar{display:none}
+.voiceFxChip{flex:none;border:2px solid var(--line);background:var(--ice2);color:var(--ink);border-radius:999px;
+  padding:9px 13px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;white-space:nowrap}
+.voiceFxChip.sel{background:linear-gradient(135deg,#A855F7,#EC4899);border-color:transparent;color:#fff}
+#voiceBar{display:none;margin:0 4px;background:var(--card);border:2.5px solid #FCA5A5;border-radius:22px;
+  padding:10px 12px;align-items:center;gap:10px;box-shadow:var(--shadow-sm)}
+#voiceBar.open{display:flex}
+.voiceDot{width:13px;height:13px;border-radius:50%;background:#EF4444;flex:none;animation:voicePulse 1s infinite}
+@keyframes voicePulse{50%{opacity:.3;transform:scale(.78)}}
+#voiceTimer{font-weight:900;font-variant-numeric:tabular-nums;min-width:42px}
+#voiceLiveWave{display:flex;align-items:center;gap:2px;flex:1;min-width:30px;height:30px;overflow:hidden}
+#voiceLiveWave i{display:block;width:3px;min-height:4px;border-radius:99px;background:var(--sky-deep);flex:none}
+#voiceHint{font-size:12.5px;font-weight:800;color:var(--slate);white-space:nowrap}
+#voiceHint.cancel{color:#DC2626}
+.voiceBarBtn{border:0;border-radius:50%;width:42px;height:42px;font-size:19px;cursor:pointer;flex:none;display:grid;place-items:center}
+#voiceDeleteBtn{background:#FFF1F4;color:#DC2626}
+#voiceStopBtn{background:linear-gradient(135deg,var(--sky),var(--azure));color:#fff}
+#voicePreview{display:none;margin:0 4px;background:var(--card);border:2.5px solid var(--line);border-radius:24px;
+  padding:12px;box-shadow:var(--shadow-sm)}
+#voicePreview.open{display:block;animation:pop .22s}
+.voicePreviewTop{display:flex;align-items:center;gap:10px}
+#voicePreviewPlay{width:48px;height:48px;border:0;border-radius:50%;flex:none;cursor:pointer;color:#fff;font-size:19px;
+  background:linear-gradient(135deg,#A855F7,#0284C7)}
+.voicePreviewMeta{flex:0 1 128px;min-width:0}
+.voicePreviewMeta b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voicePreviewMeta small{color:var(--slate);font-weight:800}
+#voicePreviewWave{display:flex;align-items:center;gap:2px;height:34px;flex:1;min-width:50px}
+#voicePreviewWave i,.voiceWave i{display:block;width:3px;min-height:4px;border-radius:99px;background:currentColor;opacity:.35;flex:none}
+#voicePreviewWave i.on,.voiceWave i.on{opacity:1}
+#voicePreview .voiceFxRow{margin-top:10px}
+.voicePreviewBtns{display:flex;gap:9px;margin-top:11px}
+.voicePreviewBtns button{flex:1;border:0;border-radius:999px;padding:12px;font:inherit;font-weight:900;cursor:pointer}
+#voicePreviewDelete{background:#FFF1F4;color:#DC2626}
+#voicePreviewSend{background:linear-gradient(135deg,#22C55E,#0284C7);color:#fff}
+.bubble.voiceBubble{min-width:min(300px,78vw);padding:11px 13px}
+.voiceMain{display:flex;align-items:center;gap:10px}
+.voicePlay{width:46px;height:46px;border:0;border-radius:50%;flex:none;cursor:pointer;font-size:18px;display:grid;place-items:center;
+  background:rgba(255,255,255,.24);color:inherit}
+.bubble.them .voicePlay{background:var(--ice);color:var(--azure)}
+.voiceWave{display:flex;align-items:center;gap:2px;height:36px;flex:1;min-width:70px;overflow:hidden}
+.voiceMeta{display:flex;justify-content:space-between;gap:10px;margin-top:5px;font-size:11.5px;font-weight:900;opacity:.88}
+.voiceFxLabel{background:rgba(168,85,247,.2);border-radius:999px;padding:1px 7px}
+.bubble.me .voiceFxLabel{background:rgba(255,255,255,.24)}
+.voiceStatus{white-space:nowrap}
+@media (max-width:820px){
+  #micBtn{width:54px;height:54px;font-size:23px}
+  #voiceHint{font-size:11.5px}
+  .bubble.voiceBubble{min-width:min(270px,82vw)}
+}
 
 
 /* ---------- Speedies: public 12h photo feed ---------- */
@@ -576,6 +642,60 @@ body.dark .arena{background:linear-gradient(180deg,#0c2d48,#123a5c)}
 #gameWait.open{display:grid}
 #gameWait .box{background:var(--card);border-radius:30px;padding:30px;text-align:center;max-width:340px;margin:16px;box-shadow:var(--shadow)}
 #gameWait .big{font-size:56px;display:block;animation:bob 1.4s ease-in-out infinite}
+
+/* ---------- canvas game stage (quality overhaul) ---------- */
+#gamePlayScreen{max-width:560px}
+.gStage{width:min(96vw,500px);border-radius:28px;overflow:hidden;border:4px solid #fff;
+  box-shadow:0 14px 34px rgba(12,45,72,.30);background:#0ea5e9;line-height:0}
+.gCanvas{width:100%;height:auto;display:block;touch-action:none;user-select:none;
+  -webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.gControls{display:flex;flex-direction:column;align-items:center;gap:10px;
+  width:min(96vw,500px);position:relative;padding-bottom:6px}
+.gBigBtn{border:0;border-radius:26px;width:100%;min-height:78px;font:inherit;font-weight:900;
+  font-size:27px;color:#fff;cursor:pointer;box-shadow:0 8px 0 rgba(12,45,72,.28),var(--shadow-sm);
+  transition:.08s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gBigBtn:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(12,45,72,.28)}
+.gBigBtn:disabled{opacity:.55;cursor:default}
+.gBtnRow{display:flex;gap:10px;width:100%}
+.gBtn{flex:1;border:0;border-radius:22px;min-height:70px;font:inherit;font-weight:900;
+  font-size:21px;cursor:pointer;background:var(--card);color:var(--ink);
+  border:3px solid var(--line);box-shadow:0 6px 0 rgba(12,45,72,.16);transition:.08s;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(12,45,72,.16)}
+.gBtn:disabled{opacity:.5;cursor:default}
+.gPad{display:grid;grid-template-columns:repeat(3,84px);gap:8px;justify-content:center}
+.gPad .gBtn{min-height:62px;font-size:26px}
+.gHint{font-weight:800;color:var(--slate);text-align:center;font-size:16px;margin:2px 0}
+body.dark .gHint{color:#bae6fd}
+.gMute{position:absolute;right:2px;top:-64px;width:48px;height:48px;border-radius:50%;
+  border:3px solid #fff;background:rgba(15,23,42,.45);font-size:21px;cursor:pointer;z-index:3}
+.gameTile{padding:0 0 14px;overflow:hidden;background:#fff;border:4px solid #fff;
+  box-shadow:0 9px 0 hsla(var(--hue,210),75%,42%,.55),0 16px 30px rgba(12,45,72,.25)}
+.gameTile::before,.gameTile::after{display:none}
+.gameTileArt{width:100%;height:auto;display:block}
+.gameTile .gn{display:block;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.28);
+  margin:0;padding:11px 6px 3px;font-size:20px;letter-spacing:.6px;
+  background:linear-gradient(135deg,hsl(var(--hue,210),82%,52%),hsl(calc(var(--hue,210) + 42),82%,46%))}
+.gameTile .gt{background:hsla(var(--hue,210),85%,92%,1);color:hsl(var(--hue,210),75%,34%);
+  margin-top:9px}
+body.dark .gameTile{background:#123a5c}
+body.dark .gameTile .gt{background:#0c2d48;color:#7dd3fc}
+.gamesHead{background:linear-gradient(135deg,#6d28d9,#db2777 48%,#f59e0b);
+  border:5px solid #fff;box-shadow:0 10px 0 rgba(109,40,217,.45),var(--shadow)}
+.gamesHead h2{text-shadow:0 4px 0 rgba(0,0,0,.28),0 0 26px rgba(253,224,71,.55)}
+.playerBar{border:4px solid #fff;background:linear-gradient(90deg,#fff1f2,#fff,#eff6ff);
+  box-shadow:0 8px 0 rgba(12,45,72,.16),var(--shadow-sm)}
+body.dark .playerBar{background:linear-gradient(90deg,#3b1020,#123a5c,#0c2d48)}
+.gStage{border:5px solid #fff;border-radius:32px;
+  box-shadow:0 10px 0 rgba(2,132,199,.45),0 22px 44px rgba(12,45,72,.35)}
+.gBigBtn{border:4px solid rgba(255,255,255,.85);border-radius:30px;letter-spacing:.4px;
+  text-shadow:0 2px 0 rgba(0,0,0,.22);
+  box-shadow:0 9px 0 rgba(12,45,72,.32),inset 0 3px 0 rgba(255,255,255,.45),var(--shadow-sm)}
+.gBtn{border:3.5px solid var(--line);border-radius:24px;
+  box-shadow:0 7px 0 rgba(12,45,72,.20),inset 0 2px 0 rgba(255,255,255,.6)}
+.scorePill{border:3px solid #fff;background:linear-gradient(135deg,#fff7cc,#fff);
+  box-shadow:0 5px 0 rgba(217,119,6,.35),var(--shadow-sm)}
+body.dark .scorePill{background:linear-gradient(135deg,#3a2c07,#123a5c);color:#fde68a}
 </style>
 </head>
 <body>
@@ -699,10 +819,37 @@ body.dark .arena{background:linear-gradient(180deg,#0c2d48,#123a5c)}
   <div id="msgs"></div>
   <div id="typing"></div>
   <div id="replyBar"><span id="replyText"></span><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
+  <div id="voiceFxPicker" aria-label="Voice effect">
+    <p class="voiceFxTitle">🎚️ Voice effect — pick before recording, or change it in preview</p>
+    <div class="voiceFxRow" id="voiceFxRow"></div>
+  </div>
+  <div id="voiceBar" aria-live="polite">
+    <span class="voiceDot"></span><span id="voiceTimer">0:00</span>
+    <div id="voiceLiveWave" aria-hidden="true"></div>
+    <span id="voiceHint">‹ Slide to cancel</span>
+    <button class="voiceBarBtn" id="voiceDeleteBtn" aria-label="Delete recording" title="Delete recording">🗑</button>
+    <button class="voiceBarBtn" id="voiceStopBtn" aria-label="Stop and preview" title="Stop and preview">■</button>
+  </div>
+  <div id="voicePreview" aria-label="Voice message preview">
+    <div class="voicePreviewTop">
+      <button id="voicePreviewPlay" aria-label="Play preview">▶</button>
+      <div id="voicePreviewWave" aria-hidden="true"></div>
+      <div class="voicePreviewMeta"><b id="voicePreviewTitle">Voice message</b><small id="voicePreviewTime">0:00</small></div>
+    </div>
+    <div class="voiceFxRow" id="voicePreviewFxRow"></div>
+    <div class="voicePreviewBtns">
+      <button id="voicePreviewDelete">🗑 Delete</button>
+      <button id="voicePreviewSend">Send voice ➤</button>
+    </div>
+  </div>
   <div class="composer">
     <button id="nextBtn" title="Next stranger">Next ⏭</button>
-    <input id="msgInput" placeholder="Type a message…" maxlength="1000" autocomplete="off" enterkeyhint="send">
-    <button id="sendBtn" aria-label="Send">➤</button>
+    <div class="inputWrap">
+      <input id="msgInput" placeholder="Type a message…" maxlength="1000" autocomplete="off" enterkeyhint="send">
+      <button id="voiceFxBtn" aria-label="Choose voice effect" title="Voice effect">🎚️</button>
+    </div>
+    <button id="micBtn" aria-label="Hold to record voice message" title="Hold to record · tap to lock">🎤</button>
+    <button id="sendBtn" aria-label="Send" style="display:none">➤</button>
   </div>
 </section>
 
@@ -916,6 +1063,7 @@ function closeOverlaysExcept(overlay){
   if (overlay !== 'gameConfirm') { const gc=$('gameConfirmModal'); if(gc) gc.classList.remove('open'); }
 }
 function endChatLocal(){
+  if (typeof cancelVoiceRecording === 'function') cancelVoiceRecording(true);
   inChat = false; isBotChat = false; chatSessionActive = false;
   $('humanBtn').classList.remove('show');
   $('menu').classList.remove('open');
@@ -1123,6 +1271,8 @@ function showBanner(text, ms){
 }
 function hideBanner(){ clearTimeout(bannerTimer); $('banner').style.display='none'; }
 socket.on('matched', (info) => {
+  cancelVoiceRecording(true);
+  stopVoicePlayback();
   clearTimeout(searchHintTimer);
   searchingActive = false; chatSessionActive = true;
   inChat = true; isBotChat = !!info.isBot; pinned = true; replyTo = null; $('replyBar').style.display='none';
@@ -1162,8 +1312,8 @@ socket.on('sent', m => addBubble(m.text,'me',m.replyTo,m.id));
 socket.on('seen', () => { document.querySelectorAll('.seen').forEach(e=>e.remove()); const s=document.createElement('div'); s.className='seen'; s.textContent='✓✓ Seen'; $('msgs').appendChild(s); scrollMsgs(false); });
 socket.on('typing', on => { $('typing').textContent = on ? (isBotChat ? '🤖 Kotha Bot is typing…' : '☁️ Stranger is typing…') : ''; if(on) scrollMsgs(false); });
 socket.on('system', addSys);
-socket.on('partnerLeft', () => { clearReply(); $('typing').textContent=''; $('humanBtn').classList.remove('show'); if(inChat){ addSys('The stranger left the chat. Tap Next to find someone new.'); inChat=false; isBotChat=false; } });
-socket.on('disconnect', () => { clearTimeout(searchHintTimer); $('humanBtn').classList.remove('show'); if(inChat){ addSys('⚠️ Connection lost… reconnecting.'); inChat=false; isBotChat=false; } });
+socket.on('partnerLeft', () => { cancelVoiceRecording(true); clearReply(); $('typing').textContent=''; $('humanBtn').classList.remove('show'); if(inChat){ addSys('The stranger left the chat. Tap Next to find someone new.'); inChat=false; isBotChat=false; } });
+socket.on('disconnect', () => { cancelVoiceRecording(true); clearTimeout(searchHintTimer); $('humanBtn').classList.remove('show'); if(inChat){ addSys('⚠️ Connection lost… reconnecting.'); inChat=false; isBotChat=false; } });
 socket.on('saved', ({name}) => { addSys(`⭐ Saved as '${name}'. You will recognise them if you meet again.`); $('chatTitle').textContent=name; });
 socket.on('blocked', () => { addSys('🚫 Blocked. You will not be matched with this person again.'); });
 socket.on('reported', () => addSys('⚑ Report sent. Thank you.'));
@@ -1172,7 +1322,7 @@ function send(){
   const t=$('msgInput').value.trim(); if(!t) return;
   if(!inChat){ addSys('Connect with a stranger first.'); return; }
   const emojiOnly=/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(t);
-  socket.emit('message',{text:t, replyTo: emojiOnly ? null : replyTo}); $('msgInput').value=''; clearReply();
+  socket.emit('message',{text:t, replyTo: emojiOnly ? null : replyTo}); $('msgInput').value=''; clearReply(); updateComposerButtons();
   socket.emit('typing',false);
   pinned = true; scrollMsgs(true);
   $('msgInput').focus(); // keep keyboard open + composer above it
@@ -1184,9 +1334,9 @@ $('msgInput').addEventListener('keydown',e=>{ if(e.key==='Enter') send(); });
 $('msgInput').addEventListener('focus', ()=>{ pinned=true; setTimeout(()=>scrollMsgs(true), 80); setTimeout(()=>scrollMsgs(true), 350); });
 
 let typingTimer;
-$('msgInput').addEventListener('input',()=>{ socket.emit('typing',true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>socket.emit('typing',false),1200); });
+$('msgInput').addEventListener('input',()=>{ updateComposerButtons(); socket.emit('typing',true); clearTimeout(typingTimer); typingTimer=setTimeout(()=>socket.emit('typing',false),1200); });
 
-function findNext(){ clearReply(); $('reactBar').classList.remove('open'); socket.emit('end'); inChat=false; isBotChat=false; chatSessionActive=false; searchingActive=true; $('humanBtn').classList.remove('show'); show('searching', 'replace'); socket.emit('find',{scope}); }
+function findNext(){ cancelVoiceRecording(true); stopVoicePlayback(); clearReply(); $('reactBar').classList.remove('open'); socket.emit('end'); inChat=false; isBotChat=false; chatSessionActive=false; searchingActive=true; $('humanBtn').classList.remove('show'); show('searching', 'replace'); socket.emit('find',{scope}); }
 $('nextBtn').onclick=findNext;
 $('humanBtn').onclick=findNext;
 $('menuBtn').onclick=()=>$('menu').classList.toggle('open');
@@ -1206,6 +1356,654 @@ function setDark(dark){
 $('darkBtn').onclick=()=>setDark(!document.body.classList.contains('dark'));
 $('themeBtn').onclick=()=>setDark(!document.body.classList.contains('dark'));
 if(localStorage.getItem('ttb_dark')==='1') setDark(true);
+
+/* ---- voice messages + voice changer ----
+   Hold mic to record, slide left/up to cancel, release for preview.
+   A quick tap locks recording (hands-free); ■ stops to preview.
+   Effects are rendered on this phone with WebAudio before sending.
+   The server only relays the finished audio to the current partner. */
+const VOICE_EFFECTS = [
+  { id: 'normal', label: '🎤 Normal' },
+  { id: 'baby', label: '👶 Baby / chikon gola' },
+  { id: 'deep', label: '🐻 Mota gola' },
+  { id: 'robot', label: '🤖 Robot' },
+  { id: 'echo', label: '🏛️ Echo / hall' },
+  { id: 'chipmunk', label: '🐿️ Chipmunk' },
+];
+const VOICE_EFFECT_LABEL = Object.fromEntries(VOICE_EFFECTS.map(e => [e.id, e.label]));
+let selectedVoiceEffect = 'normal';
+let voiceRecording = null;
+let voicePreview = null;
+let voicePress = null;
+let activeVoicePlayer = null;
+const pendingVoice = new Map();
+const voicePreviewAudio = new Audio();
+voicePreviewAudio.preload = 'metadata';
+
+function formatVoiceTime(sec) {
+  sec = Math.max(0, Math.round(Number(sec) || 0));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+function updateComposerButtons() {
+  const hasText = !!$('msgInput').value.trim();
+  $('sendBtn').style.display = hasText ? '' : 'none';
+  $('micBtn').style.display = hasText || voicePreview ? 'none' : '';
+  $('voiceFxBtn').style.display = hasText || voicePreview || voiceRecording ? 'none' : '';
+}
+function renderVoiceFxRows() {
+  for (const rowId of ['voiceFxRow', 'voicePreviewFxRow']) {
+    const row = $(rowId); row.innerHTML = '';
+    VOICE_EFFECTS.forEach(fx => {
+      const b = document.createElement('button');
+      b.className = 'voiceFxChip' + (fx.id === selectedVoiceEffect ? ' sel' : '');
+      b.textContent = fx.label;
+      b.onclick = () => selectVoiceEffect(fx.id);
+      row.appendChild(b);
+    });
+  }
+  $('voiceFxBtn').classList.toggle('hasFx', selectedVoiceEffect !== 'normal');
+  $('voiceFxBtn').title = 'Voice effect: ' + VOICE_EFFECT_LABEL[selectedVoiceEffect];
+}
+async function selectVoiceEffect(id) {
+  if (!VOICE_EFFECT_LABEL[id]) return;
+  selectedVoiceEffect = id;
+  renderVoiceFxRows();
+  if (voicePreview) await processVoicePreview();
+  else $('voiceFxPicker').classList.remove('open');
+}
+$('voiceFxBtn').addEventListener('pointerdown', e => e.preventDefault());
+$('voiceFxBtn').onclick = () => {
+  renderVoiceFxRows();
+  $('voiceFxPicker').classList.toggle('open');
+};
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#voiceFxPicker') && !e.target.closest('#voiceFxBtn')) {
+    $('voiceFxPicker').classList.remove('open');
+  }
+});
+
+function downsamplePeaks(peaks, count) {
+  count = count || 36;
+  if (!peaks || !peaks.length) return Array.from({ length: count }, (_, i) => 0.18 + ((i * 37) % 45) / 100);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const start = Math.floor(i * peaks.length / count);
+    const end = Math.max(start + 1, Math.floor((i + 1) * peaks.length / count));
+    let peak = 0;
+    for (let j = start; j < end && j < peaks.length; j++) peak = Math.max(peak, Math.abs(peaks[j]) || 0);
+    out.push(Math.max(0.06, Math.min(1, peak)));
+  }
+  const max = Math.max(...out, 0.01);
+  return out.map(v => Math.max(0.08, v / max));
+}
+function renderVoiceWave(el, peaks, progress) {
+  const bars = downsamplePeaks(peaks, 36);
+  el.innerHTML = '';
+  bars.forEach((peak, i) => {
+    const bar = document.createElement('i');
+    bar.style.height = Math.max(4, Math.round(peak * 32)) + 'px';
+    if ((i + 0.5) / bars.length <= (progress || 0)) bar.className = 'on';
+    el.appendChild(bar);
+  });
+}
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('Could not read voice message'));
+    reader.readAsDataURL(blob);
+  });
+}
+async function decodeVoiceBlob(blob) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) throw new Error('WebAudio is not supported in this browser.');
+  const ctx = new Ctx();
+  try {
+    return await ctx.decodeAudioData(await blob.arrayBuffer());
+  } finally {
+    if (ctx.close) ctx.close().catch(() => {});
+  }
+}
+function makeImpulse(ctx, seconds, decay) {
+  const rate = ctx.sampleRate;
+  const buffer = ctx.createBuffer(2, rate * seconds, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, decay);
+    }
+  }
+  return buffer;
+}
+function encodeWavMono(buffer) {
+  const source = buffer.getChannelData(0);
+  const duration = buffer.duration;
+  const targetRate = duration <= 25 ? 22050 : duration <= 45 ? 16000 : 11025;
+  const outLength = Math.max(1, Math.floor(duration * targetRate));
+  const bytes = 44 + outLength * 2;
+  const out = new ArrayBuffer(bytes);
+  const view = new DataView(out);
+  const writeText = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
+  writeText(0, 'RIFF'); view.setUint32(4, bytes - 8, true); writeText(8, 'WAVE');
+  writeText(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, targetRate, true);
+  view.setUint32(28, targetRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeText(36, 'data'); view.setUint32(40, outLength * 2, true);
+  for (let i = 0; i < outLength; i++) {
+    const pos = i * buffer.sampleRate / targetRate;
+    const index = Math.floor(pos);
+    const frac = pos - index;
+    const a = source[Math.min(index, source.length - 1)] || 0;
+    const b = source[Math.min(index + 1, source.length - 1)] || a;
+    const sample = Math.max(-1, Math.min(1, a + (b - a) * frac));
+    view.setInt16(44 + i * 2, sample < 0 ? sample * 32768 : sample * 32767, true);
+  }
+  return new Blob([out], { type: 'audio/wav' });
+}
+async function applyVoiceEffect(originalBlob, effect, originalDuration, recordedPeaks) {
+  if (effect === 'normal') {
+    return {
+      blob: originalBlob,
+      mimeType: originalBlob.type || 'audio/webm',
+      duration: originalDuration,
+      waveform: downsamplePeaks(recordedPeaks, 36),
+    };
+  }
+  const decoded = await decodeVoiceBlob(originalBlob);
+  const rates = { baby: 1.45, deep: 0.68, robot: 0.92, echo: 1, chipmunk: 1.85 };
+  const rate = rates[effect] || 1;
+  const tail = effect === 'echo' ? 1.4 : 0.08;
+  const outDuration = decoded.duration / rate + tail;
+  const sampleRate = 44100;
+  const ctx = new OfflineAudioContext(1, Math.ceil(outDuration * sampleRate), sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = decoded;
+  source.playbackRate.value = rate;
+
+  const master = ctx.createGain(); master.gain.value = 0.95;
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -18; compressor.ratio.value = 6;
+  master.connect(compressor); compressor.connect(ctx.destination);
+
+  if (effect === 'baby' || effect === 'chipmunk') {
+    const highpass = ctx.createBiquadFilter(); highpass.type = 'highpass';
+    highpass.frequency.value = effect === 'baby' ? 260 : 420;
+    const presence = ctx.createBiquadFilter(); presence.type = 'peaking';
+    presence.frequency.value = effect === 'baby' ? 3200 : 4200; presence.gain.value = 5;
+    source.connect(highpass); highpass.connect(presence); presence.connect(master);
+  } else if (effect === 'deep') {
+    const lowpass = ctx.createBiquadFilter(); lowpass.type = 'lowpass'; lowpass.frequency.value = 950;
+    const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 180; bass.gain.value = 9;
+    source.connect(lowpass); lowpass.connect(bass); bass.connect(master);
+  } else if (effect === 'robot') {
+    // Ring modulation + band-pass + a little grit = unmistakably robot.
+    const ring = ctx.createGain(); ring.gain.value = 0;
+    const oscillator = ctx.createOscillator(); oscillator.type = 'sine'; oscillator.frequency.value = 55;
+    const oscGain = ctx.createGain(); oscGain.gain.value = 1;
+    oscillator.connect(oscGain); oscGain.connect(ring.gain);
+    const bandpass = ctx.createBiquadFilter(); bandpass.type = 'bandpass';
+    bandpass.frequency.value = 1250; bandpass.Q.value = 0.8;
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(2.2 * x); }
+    shaper.curve = curve;
+    source.connect(ring); ring.connect(bandpass); bandpass.connect(shaper); shaper.connect(master);
+    oscillator.start(); oscillator.stop(outDuration);
+  } else if (effect === 'echo') {
+    const dry = ctx.createGain(); dry.gain.value = 0.82;
+    source.connect(dry); dry.connect(master);
+    const delay = ctx.createDelay(1); delay.delayTime.value = 0.28;
+    const feedback = ctx.createGain(); feedback.gain.value = 0.42;
+    const delayFilter = ctx.createBiquadFilter(); delayFilter.type = 'lowpass'; delayFilter.frequency.value = 2600;
+    const wet = ctx.createGain(); wet.gain.value = 0.48;
+    source.connect(delay); delay.connect(delayFilter); delayFilter.connect(feedback);
+    feedback.connect(delay); delayFilter.connect(wet); wet.connect(master);
+    const convolver = ctx.createConvolver(); convolver.buffer = makeImpulse(ctx, 1.8, 2.6);
+    const hallWet = ctx.createGain(); hallWet.gain.value = 0.32;
+    source.connect(convolver); convolver.connect(hallWet); hallWet.connect(master);
+  } else {
+    source.connect(master);
+  }
+  source.start();
+  const rendered = await ctx.startRendering();
+  const channel = rendered.getChannelData(0);
+  const peaks = [];
+  const bucket = Math.max(1, Math.floor(channel.length / 180));
+  for (let i = 0; i < channel.length; i += bucket) {
+    let peak = 0;
+    for (let j = i; j < Math.min(channel.length, i + bucket); j += 16) peak = Math.max(peak, Math.abs(channel[j]));
+    peaks.push(peak);
+  }
+  return {
+    blob: encodeWavMono(rendered),
+    mimeType: 'audio/wav',
+    duration: rendered.duration,
+    waveform: downsamplePeaks(peaks, 36),
+  };
+}
+
+function stopVoicePlayback() {
+  if (!activeVoicePlayer) return;
+  const player = activeVoicePlayer;
+  activeVoicePlayer = null;
+  player.audio.pause();
+  player.button.textContent = '▶';
+  renderVoiceWave(player.waveEl, player.waveform, 0);
+  player.timeEl.textContent = formatVoiceTime(player.duration);
+}
+function addVoiceBubble(msg, who) {
+  document.querySelectorAll('.seen').forEach(e => e.remove());
+  const d = document.createElement('div');
+  d.className = 'bubble voiceBubble ' + who;
+  if (msg.id) d.dataset.mid = msg.id;
+  const hint = document.createElement('span'); hint.className = 'replyHint'; hint.textContent = '↩'; d.appendChild(hint);
+  const main = document.createElement('div'); main.className = 'voiceMain';
+  const play = document.createElement('button'); play.className = 'voicePlay'; play.textContent = '▶';
+  play.setAttribute('aria-label', 'Play voice message');
+  const wave = document.createElement('div'); wave.className = 'voiceWave';
+  renderVoiceWave(wave, msg.waveform, 0);
+  main.append(play, wave); d.appendChild(main);
+  const meta = document.createElement('div'); meta.className = 'voiceMeta';
+  const time = document.createElement('span'); time.textContent = formatVoiceTime(msg.duration);
+  meta.appendChild(time);
+  if (msg.effect && msg.effect !== 'normal') {
+    const fx = document.createElement('span'); fx.className = 'voiceFxLabel';
+    fx.textContent = VOICE_EFFECT_LABEL[msg.effect] || msg.effect;
+    meta.appendChild(fx);
+  }
+  const status = document.createElement('span'); status.className = 'voiceStatus';
+  status.textContent = who === 'me' ? '✓ Sent' : '🎤 Voice';
+  meta.appendChild(status); d.appendChild(meta);
+  d.title = 'Swipe to reply · tap bubble to react';
+  attachSwipe(d, msg.id, '🎤 Voice message', who);
+
+  const toggle = async () => {
+    if (activeVoicePlayer && activeVoicePlayer.msgId === msg.id) {
+      if (activeVoicePlayer.audio.paused) {
+        await activeVoicePlayer.audio.play().catch(() => addSys('Could not play that voice message.'));
+        play.textContent = '❚❚';
+      } else {
+        activeVoicePlayer.audio.pause(); play.textContent = '▶';
+      }
+      return;
+    }
+    stopVoicePlayback();
+    voicePreviewAudio.pause(); $('voicePreviewPlay').textContent = '▶';
+    const audio = new Audio(msg.dataUrl);
+    audio.preload = 'auto';
+    const player = { audio, msgId: msg.id, button: play, waveEl: wave, waveform: msg.waveform, duration: msg.duration, timeEl: time };
+    activeVoicePlayer = player;
+    audio.addEventListener('timeupdate', () => {
+      if (activeVoicePlayer !== player) return;
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : msg.duration;
+      renderVoiceWave(wave, msg.waveform, dur ? audio.currentTime / dur : 0);
+      time.textContent = formatVoiceTime(audio.currentTime) + ' / ' + formatVoiceTime(msg.duration);
+    });
+    audio.addEventListener('ended', () => { if (activeVoicePlayer === player) stopVoicePlayback(); });
+    audio.addEventListener('error', () => { if (activeVoicePlayer === player) stopVoicePlayback(); addSys('Could not play that voice message.'); });
+    try {
+      await audio.play();
+      play.textContent = '❚❚';
+      if (who === 'them') { socket.emit('seen'); socket.emit('voicePlayed', { msgId: msg.id }); }
+    } catch (e) {
+      stopVoicePlayback();
+      addSys('Tap play again to listen to the voice message.');
+    }
+  };
+  play.addEventListener('pointerdown', e => e.stopPropagation());
+  play.addEventListener('pointerup', e => e.stopPropagation());
+  play.addEventListener('click', e => { e.stopPropagation(); toggle(); });
+  $('msgs').appendChild(d);
+  scrollMsgs(who === 'me');
+  return d;
+}
+socket.on('voiceMessage', msg => {
+  addVoiceBubble(msg, 'them');
+  socket.emit('seen');
+  beep();
+});
+socket.on('voiceSent', msg => {
+  const pending = pendingVoice.get(msg.clientId);
+  pendingVoice.delete(msg.clientId);
+  if (pending) addVoiceBubble({ ...msg, dataUrl: pending.dataUrl }, 'me');
+  if (voicePreview && voicePreview.clientId === msg.clientId) clearVoicePreview();
+});
+socket.on('voiceError', ({ clientId, text } = {}) => {
+  pendingVoice.delete(clientId);
+  if (voicePreview && voicePreview.clientId === clientId) {
+    voicePreview.sending = false;
+    $('voicePreviewSend').disabled = false;
+    $('voicePreviewSend').textContent = 'Send voice ➤';
+  }
+  addSys('🎤 ' + (text || 'Voice message could not be sent.'));
+});
+socket.on('voicePlayed', ({ msgId } = {}) => {
+  const bubble = document.querySelector('.bubble[data-mid="' + CSS.escape(msgId || '') + '"]');
+  const status = bubble && bubble.querySelector('.voiceStatus');
+  if (status) status.textContent = '✓✓ Played';
+});
+socket.on('seen', () => {
+  document.querySelectorAll('.bubble.me.voiceBubble .voiceStatus').forEach(status => {
+    if (status.textContent !== '✓✓ Played') status.textContent = '✓✓ Seen';
+  });
+});
+
+function clearVoicePreview() {
+  voicePreviewAudio.pause();
+  voicePreviewAudio.removeAttribute('src');
+  if (voicePreview && voicePreview.url) URL.revokeObjectURL(voicePreview.url);
+  voicePreview = null;
+  $('voicePreview').classList.remove('open');
+  $('voicePreviewPlay').textContent = '▶';
+  updateComposerButtons();
+}
+async function processVoicePreview() {
+  if (!voicePreview) return;
+  const preview = voicePreview;
+  preview.effect = selectedVoiceEffect;
+  preview.processing = true;
+  voicePreviewAudio.pause(); $('voicePreviewPlay').textContent = '▶';
+  $('voicePreviewTitle').textContent = 'Applying ' + VOICE_EFFECT_LABEL[preview.effect] + '…';
+  $('voicePreviewSend').disabled = true;
+  $('voicePreviewPlay').disabled = true;
+  renderVoiceFxRows();
+  try {
+    const processed = await applyVoiceEffect(preview.originalBlob, preview.effect, preview.originalDuration, preview.recordedPeaks);
+    if (voicePreview !== preview) return;
+    if (preview.url) URL.revokeObjectURL(preview.url);
+    Object.assign(preview, processed);
+    preview.url = URL.createObjectURL(processed.blob);
+    voicePreviewAudio.src = preview.url;
+    $('voicePreviewTitle').textContent = preview.effect === 'normal' ? 'Voice message' : VOICE_EFFECT_LABEL[preview.effect];
+    $('voicePreviewTime').textContent = formatVoiceTime(preview.duration);
+    renderVoiceWave($('voicePreviewWave'), preview.waveform, 0);
+  } catch (e) {
+    console.error('voice effect failed', e);
+    if (voicePreview !== preview) return;
+    // Never trap the user: fall back to the untouched recording.
+    preview.effect = 'normal'; selectedVoiceEffect = 'normal'; renderVoiceFxRows();
+    preview.blob = preview.originalBlob;
+    preview.mimeType = preview.originalBlob.type || 'audio/webm';
+    preview.duration = preview.originalDuration;
+    preview.waveform = downsamplePeaks(preview.recordedPeaks, 36);
+    if (preview.url) URL.revokeObjectURL(preview.url);
+    preview.url = URL.createObjectURL(preview.blob);
+    voicePreviewAudio.src = preview.url;
+    $('voicePreviewTitle').textContent = 'Voice message';
+    $('voicePreviewTime').textContent = formatVoiceTime(preview.duration);
+    renderVoiceWave($('voicePreviewWave'), preview.waveform, 0);
+    addSys('🎚️ That effect could not be applied here, so the normal voice is ready instead.');
+  } finally {
+    if (voicePreview === preview) {
+      preview.processing = false;
+      $('voicePreviewSend').disabled = !!preview.sending;
+      $('voicePreviewPlay').disabled = false;
+      updateComposerButtons();
+    }
+  }
+}
+function showVoicePreview(blob, duration, peaks) {
+  clearVoicePreview();
+  voicePreview = {
+    originalBlob: blob,
+    originalDuration: duration,
+    recordedPeaks: peaks,
+    effect: selectedVoiceEffect,
+    blob,
+    mimeType: blob.type || 'audio/webm',
+    duration,
+    waveform: downsamplePeaks(peaks, 36),
+    url: null,
+    clientId: null,
+    processing: false,
+    sending: false,
+  };
+  $('voicePreview').classList.add('open');
+  $('voiceFxPicker').classList.remove('open');
+  updateComposerButtons();
+  scrollMsgs(true);
+  processVoicePreview();
+}
+$('voicePreviewPlay').onclick = async () => {
+  if (!voicePreview || voicePreview.processing) return;
+  stopVoicePlayback();
+  if (voicePreviewAudio.paused) {
+    try {
+      await voicePreviewAudio.play();
+      $('voicePreviewPlay').textContent = '❚❚';
+    } catch (e) { addSys('Tap play again to preview the voice message.'); }
+  } else {
+    voicePreviewAudio.pause();
+    $('voicePreviewPlay').textContent = '▶';
+  }
+};
+voicePreviewAudio.addEventListener('timeupdate', () => {
+  if (!voicePreview) return;
+  const dur = voicePreview.duration || voicePreviewAudio.duration || 0;
+  renderVoiceWave($('voicePreviewWave'), voicePreview.waveform, dur ? voicePreviewAudio.currentTime / dur : 0);
+  $('voicePreviewTime').textContent = formatVoiceTime(voicePreviewAudio.currentTime) + ' / ' + formatVoiceTime(dur);
+});
+voicePreviewAudio.addEventListener('ended', () => {
+  $('voicePreviewPlay').textContent = '▶';
+  if (voicePreview) {
+    renderVoiceWave($('voicePreviewWave'), voicePreview.waveform, 0);
+    $('voicePreviewTime').textContent = formatVoiceTime(voicePreview.duration);
+  }
+});
+$('voicePreviewDelete').onclick = () => clearVoicePreview();
+$('voicePreviewSend').onclick = async () => {
+  if (!voicePreview || voicePreview.processing || voicePreview.sending) return;
+  if (!inChat) { addSys('Connect with a stranger first.'); return; }
+  const preview = voicePreview;
+  preview.sending = true;
+  preview.clientId = 'voice-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+  $('voicePreviewSend').disabled = true;
+  $('voicePreviewSend').textContent = 'Sending…';
+  voicePreviewAudio.pause(); $('voicePreviewPlay').textContent = '▶';
+  try {
+    const dataUrl = await blobToDataUrl(preview.blob);
+    pendingVoice.set(preview.clientId, { dataUrl });
+    socket.emit('voiceMessage', {
+      clientId: preview.clientId,
+      dataUrl,
+      mimeType: preview.mimeType,
+      duration: preview.duration,
+      originalDuration: preview.originalDuration,
+      waveform: preview.waveform,
+      effect: preview.effect,
+    });
+    socket.emit('typing', false);
+  } catch (e) {
+    pendingVoice.delete(preview.clientId);
+    preview.sending = false;
+    $('voicePreviewSend').disabled = false;
+    $('voicePreviewSend').textContent = 'Send voice ➤';
+    addSys('🎤 Voice message could not be prepared. Please try again.');
+  }
+};
+
+function cleanupVoiceRecording(rec) {
+  clearInterval(rec.timer);
+  clearInterval(rec.analyserTimer);
+  if (rec.stream) rec.stream.getTracks().forEach(track => track.stop());
+  if (rec.audioCtx && rec.audioCtx.close) rec.audioCtx.close().catch(() => {});
+  $('voiceBar').classList.remove('open');
+  $('micBtn').classList.remove('recording', 'cancelArmed');
+  $('voiceHint').classList.remove('cancel');
+  updateComposerButtons();
+}
+function stopVoiceRecording(action) {
+  const rec = voiceRecording;
+  if (!rec) return;
+  if (rec.starting) { rec.stopAction = action; return; }
+  if (rec.recorder && rec.recorder.state !== 'inactive') {
+    rec.stopAction = action;
+    rec.recorder.stop();
+  }
+}
+function cancelVoiceRecording(clearPreview) {
+  if (voiceRecording) stopVoiceRecording('cancel');
+  voicePress = null;
+  $('voiceFxPicker').classList.remove('open');
+  if (clearPreview) clearVoicePreview();
+}
+async function startVoiceRecording() {
+  if (voiceRecording || voicePreview) return;
+  if (!inChat) { addSys('Connect with a stranger first.'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    addSys('🎤 Voice messages need microphone support in this browser. Try Chrome or Safari with mic permission allowed.');
+    return;
+  }
+  const rec = {
+    starting: true, locked: false, stopAction: null, chunks: [], peaks: [],
+    stream: null, recorder: null, audioCtx: null, timer: null, analyserTimer: null, startedAt: 0,
+  };
+  voiceRecording = rec;
+  $('micBtn').classList.add('recording');
+  $('voiceBar').classList.add('open');
+  $('voiceTimer').textContent = '0:00';
+  $('voiceHint').textContent = 'Starting mic…';
+  renderVoiceWave($('voiceLiveWave'), [], 0);
+  updateComposerButtons();
+  try {
+    rec.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    if (voiceRecording !== rec || rec.stopAction === 'cancel') {
+      rec.stream.getTracks().forEach(track => track.stop());
+      if (voiceRecording === rec) voiceRecording = null;
+      cleanupVoiceRecording(rec);
+      return;
+    }
+    const mimeCandidates = [
+      'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg',
+    ];
+    const mimeType = mimeCandidates.find(type => {
+      try { return MediaRecorder.isTypeSupported(type); } catch (e) { return false; }
+    });
+    rec.recorder = new MediaRecorder(rec.stream, mimeType
+      ? { mimeType, audioBitsPerSecond: 32000 }
+      : { audioBitsPerSecond: 32000 });
+    rec.recorder.addEventListener('dataavailable', e => { if (e.data && e.data.size) rec.chunks.push(e.data); });
+    rec.recorder.addEventListener('stop', () => {
+      const duration = Math.min(60, (performance.now() - rec.startedAt) / 1000);
+      const action = rec.stopAction || 'preview';
+      const blob = new Blob(rec.chunks, { type: rec.recorder.mimeType || mimeType || 'audio/webm' });
+      const peaks = rec.peaks.slice();
+      if (voiceRecording === rec) voiceRecording = null;
+      cleanupVoiceRecording(rec);
+      if (action === 'cancel') return;
+      if (duration < 0.4 || !blob.size) {
+        addSys('🎤 That was too short — hold the mic and speak a little longer.');
+        return;
+      }
+      showVoicePreview(blob, duration, peaks);
+    });
+    rec.recorder.addEventListener('error', () => {
+      if (voiceRecording === rec) voiceRecording = null;
+      cleanupVoiceRecording(rec);
+      addSys('🎤 Recording stopped because of a microphone problem. Please try again.');
+    });
+
+    // Live waveform from the mic level.
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        rec.audioCtx = new Ctx();
+        const analyser = rec.audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        rec.audioCtx.createMediaStreamSource(rec.stream).connect(analyser);
+        const samples = new Uint8Array(analyser.fftSize);
+        rec.analyserTimer = setInterval(() => {
+          analyser.getByteTimeDomainData(samples);
+          let peak = 0;
+          for (const value of samples) peak = Math.max(peak, Math.abs(value - 128) / 128);
+          rec.peaks.push(Math.max(0.04, Math.min(1, peak * 1.8)));
+          renderVoiceWave($('voiceLiveWave'), rec.peaks.slice(-36), 1);
+        }, 90);
+      }
+    } catch (e) { /* waveform is decorative; recording still works */ }
+
+    rec.starting = false;
+    rec.startedAt = performance.now();
+    rec.recorder.start(250);
+    $('voiceHint').textContent = rec.locked ? 'Recording… tap ■ to preview' : '‹ Slide to cancel';
+    rec.timer = setInterval(() => {
+      const elapsed = (performance.now() - rec.startedAt) / 1000;
+      $('voiceTimer').textContent = formatVoiceTime(Math.min(60, elapsed));
+      if (elapsed >= 60) stopVoiceRecording('preview');
+    }, 100);
+    if (rec.stopAction) stopVoiceRecording(rec.stopAction);
+  } catch (e) {
+    if (voiceRecording === rec) voiceRecording = null;
+    cleanupVoiceRecording(rec);
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+      addSys('🎤 Microphone permission is off. Allow mic access for this site in your browser settings, then hold the mic again.');
+    } else if (e && e.name === 'NotFoundError') {
+      addSys('🎤 No microphone was found on this device.');
+    } else {
+      addSys('🎤 Could not start the microphone. Please check permission and try again.');
+    }
+  }
+}
+$('voiceDeleteBtn').onclick = () => cancelVoiceRecording(false);
+$('voiceStopBtn').onclick = () => stopVoiceRecording('preview');
+$('micBtn').addEventListener('contextmenu', e => e.preventDefault());
+$('micBtn').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (voicePreview) return;
+  if (voiceRecording && voiceRecording.locked && !voiceRecording.starting) {
+    stopVoiceRecording('preview');
+    return;
+  }
+  if (voiceRecording) return;
+  try { $('micBtn').setPointerCapture(e.pointerId); } catch (err) {}
+  voicePress = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), cancelArmed: false };
+  startVoiceRecording();
+});
+$('micBtn').addEventListener('pointermove', e => {
+  if (!voicePress || e.pointerId !== voicePress.id || (voiceRecording && voiceRecording.locked)) return;
+  const dx = e.clientX - voicePress.x;
+  const dy = e.clientY - voicePress.y;
+  voicePress.cancelArmed = dx < -70 || dy < -70;
+  $('micBtn').classList.toggle('cancelArmed', voicePress.cancelArmed);
+  $('voiceHint').textContent = voicePress.cancelArmed ? 'Release to cancel' : '‹ Slide to cancel';
+  $('voiceHint').classList.toggle('cancel', voicePress.cancelArmed);
+});
+function finishMicPress(e) {
+  if (!voicePress || e.pointerId !== voicePress.id) return;
+  const press = voicePress;
+  voicePress = null;
+  $('micBtn').classList.remove('cancelArmed');
+  $('voiceHint').classList.remove('cancel');
+  if (!voiceRecording) return;
+  if (press.cancelArmed) { cancelVoiceRecording(false); return; }
+  const heldMs = performance.now() - press.at;
+  if (heldMs < 350) {
+    // Quick tap = lock recording hands-free; ■/mic stops to preview, 🗑 deletes.
+    voiceRecording.locked = true;
+    $('voiceHint').textContent = voiceRecording.starting ? 'Starting mic…' : 'Recording… tap ■ to preview';
+  } else {
+    stopVoiceRecording('preview');
+  }
+}
+$('micBtn').addEventListener('pointerup', finishMicPress);
+$('micBtn').addEventListener('pointercancel', e => {
+  if (voicePress && e.pointerId === voicePress.id && !(voiceRecording && voiceRecording.locked)) {
+    voicePress = null;
+    cancelVoiceRecording(false);
+  }
+});
+$('micBtn').addEventListener('click', e => {
+  if (e.detail !== 0) return; // pointer flow above handles touch/mouse
+  if (voiceRecording && voiceRecording.locked) stopVoiceRecording('preview');
+  else if (!voiceRecording && !voicePreview) {
+    startVoiceRecording().then(() => { if (voiceRecording) voiceRecording.locked = true; });
+  }
+});
+renderVoiceFxRows();
+updateComposerButtons();
+
 
 /* ---- Speedies: public 12h photo feed (no person-to-person chat photo) ---- */
 let speedies = [], svIndex = -1, pendingSpeedyData = null, speediesReturnTo = 'landing';
