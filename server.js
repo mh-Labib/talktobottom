@@ -21,7 +21,13 @@ const MIN_VOICE_SECONDS = 0.3;
 const MAX_VOICE_DATA_URL = 2200 * 1024; // allows processed 60s WAV; normal Opus/AAC is far smaller
 const VOICE_RATE_MS = Number(process.env.VOICE_RATE_MS ?? 1000);
 const VOICE_MIME_RE = /^audio\/(webm|ogg|mp4|mpeg|aac|x-m4a|wav)(?:\s*;\s*codecs?=[a-z0-9.,_-]+)?$/i;
-const VOICE_EFFECTS = new Set(['normal', 'baby', 'deep', 'robot', 'echo', 'chipmunk']);
+const VOICE_EFFECTS = new Set([
+  'normal', 'baby', 'deep', 'robot', 'echo', 'chipmunk',
+  // Character-inspired archetype presets (local pitch/EQ/space effects,
+  // not cloned actor voices).
+  'thor', 'captain-america', 'iron-man', 'doctor-doom', 'loki',
+  'black-widow', 'agent-carter', 'wonder-woman', 'ms-marvel',
+]);
 // Kotha Bot fallback: only after a real human search fails. It is always
 // explicitly labelled as an AI bot in the client — never a fake human.
 // BOT_WAIT_MS is configurable for tests; production default is 18 seconds.
@@ -550,7 +556,14 @@ io.on('connection', (socket) => {
       }, 350);
       botSession.timers.push(seenTimer);
       const lang = botSession.lang || 'en';
-      const fxName = { baby: 'baby', deep: 'deep', robot: 'robot', echo: 'echo', chipmunk: 'chipmunk' }[fx];
+      const fxName = {
+        baby: 'baby', deep: 'deep', robot: 'robot', echo: 'echo', chipmunk: 'chipmunk',
+        thor: 'Thor-inspired', 'captain-america': 'Captain America-inspired',
+        'iron-man': 'Iron Man-inspired', 'doctor-doom': 'Doctor Doom-inspired',
+        loki: 'Loki-inspired', 'black-widow': 'Black Widow-inspired',
+        'agent-carter': 'Agent Carter-inspired',
+        'wonder-woman': 'Wonder Woman-inspired', 'ms-marvel': 'Ms Marvel-inspired',
+      }[fx];
       const ack = lang === 'bn'
         ? `🎤 তোমার ভয়েস মেসেজটা পেয়েছি${fxName ? ` — ${fxName} effect-টা বেশ মজার হয়েছে!` : '!'} আমি AI, তাই শুনে উত্তর দিতে পারি না, কিন্তু টেক্সটে আড্ডা চলুক।`
         : lang === 'banglish'
