@@ -245,6 +245,7 @@ const roomLog = new Map();   // socketId -> [{from:'me'|'stranger', text}] (memo
 // accept starts a synced game, decline/timeout/cancel posts a system
 // message in chat (like 'left the chat'). Kotha Bot auto-accepts and plays
 // simple AI as player 1, still clearly labelled AI everywhere.
+const GAMES_ENABLED = false; // temporarily disabled until rebuild
 const GAME_INVITE_MS = Number(process.env.GAME_INVITE_MS ?? 30000);
 const activeGames = new Map();   // socketId -> {g, players:[idA,idB|'bot'], wins:[a,b], timers:[]}
 const pendingInvites = new Map(); // inviter socketId -> {game, to, timer}
@@ -328,7 +329,7 @@ function startGame(inviterId, partnerId, type){
     const iv=setInterval(()=>{
       if(activeGames.get(inviterId)!==rec){clearInterval(iv);return;}
       if(Games.tick(rec.g,Date.now())) afterGameMove(rec);
-    }, 40);
+    }, 33);
     iv.unref?.(); rec.timers.push(iv);
   }
   scheduleBotGameMove(rec);
@@ -582,8 +583,9 @@ io.on('connection', (socket) => {
 
 
   // ----- mini-games -----
-  socket.on('gameCatalog', () => socket.emit('gameCatalog', Games.CATALOG));
+  socket.on('gameCatalog', () => socket.emit('gameCatalog', GAMES_ENABLED ? Games.CATALOG : []));
   socket.on('gameRequest', ({ game } = {}) => {
+    if (!GAMES_ENABLED) { socket.emit('gameSystem', { text: '🎮 Games are temporarily unavailable.' }); return; }
     if (!Games.byId[game]) return;
     const pid = gamePartnerId(socket);
     if (!pid) { socket.emit('gameSystem', { text: '🎮 Connect with a stranger first, then tap a game.' }); return; }
