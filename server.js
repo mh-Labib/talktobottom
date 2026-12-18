@@ -14,6 +14,14 @@ const Games = require('./games');
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'store.json');
 const MAX_MSG = 1000;
+// Voice messages are relayed partner-to-partner in memory only. The audio is
+// never written to the store, room log, disk, or Cloudinary.
+const MAX_VOICE_SECONDS = 60;
+const MIN_VOICE_SECONDS = 0.3;
+const MAX_VOICE_DATA_URL = 2200 * 1024; // allows processed 60s WAV; normal Opus/AAC is far smaller
+const VOICE_RATE_MS = Number(process.env.VOICE_RATE_MS ?? 1000);
+const VOICE_MIME_RE = /^audio\/(webm|ogg|mp4|mpeg|aac|x-m4a|wav)(?:\s*;\s*codecs?=[a-z0-9.,_-]+)?$/i;
+const VOICE_EFFECTS = new Set(['normal', 'baby', 'deep', 'robot', 'echo', 'chipmunk']);
 // Kotha Bot fallback: only after a real human search fails. It is always
 // explicitly labelled as an AI bot in the client — never a fake human.
 // BOT_WAIT_MS is configurable for tests; production default is 18 seconds.
@@ -149,7 +157,7 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, online: io.engine.clientsCount, speedies: speedies.size, speediesStorage: cloudinaryOn ? 'cloudinary' : 'memory', speediesLoaded, botChats: botSessions.size, botBrain: botBrainMode, games: activeGames.size, uptime: Math.round(process.uptime()) });
 });
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 2 * 1024 * 1024 });
+const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 3 * 1024 * 1024 });
 
 // ---------- persistent store (pair links + blocks + reports only) ----------
 // Scale note: move this to Postgres/Redis when users grow (see README).
@@ -245,7 +253,7 @@ const roomLog = new Map();   // socketId -> [{from:'me'|'stranger', text}] (memo
 // accept starts a synced game, decline/timeout/cancel posts a system
 // message in chat (like 'left the chat'). Kotha Bot auto-accepts and plays
 // simple AI as player 1, still clearly labelled AI everywhere.
-const GAMES_ENABLED = false; // temporarily disabled until rebuild
+const GAMES_ENABLED = process.env.GAMES_ENABLED === '1'; // OFF until Labib approves sample (env only for tests)
 const GAME_INVITE_MS = Number(process.env.GAME_INVITE_MS ?? 30000);
 const activeGames = new Map();   // socketId -> {g, players:[idA,idB|'bot'], wins:[a,b], timers:[]}
 const pendingInvites = new Map(); // inviter socketId -> {game, to, timer}
@@ -418,8 +426,9 @@ io.on('connection', (socket) => {
   const deviceId = auth.deviceId || socket.id;
   socket.data.hash = hash(deviceId); // only the hash is ever stored
   socket.data.lastMsg = 0;
+  socket.data.lastVoice = 0;
   socket.data.lastSpeedy = 0;
-  socket.emit('features', { speedies: !SPEEDIES_DISABLED, kothaBot: !BOT_DISABLED });
+  socket.emit('features', { speedies: !SPEEDIES_DISABLED, kothaBot: !BOT_DISABLED, voiceMessages: true, games: GAMES_ENABLED });
   broadcastOnline();
 
   socket.on('find', ({ scope } = {}) => {
@@ -480,6 +489,82 @@ io.on('connection', (socket) => {
     }
     (roomLog.get(pid) || []).push({ from: 'stranger', text });
     io.to(pid).emit('message', msg);
+  });
+
+  // ----- voice messages (WhatsApp/Messenger style, relay only) -----
+  // Audio is validated and forwarded to the current partner (or acknowledged
+  // by Kotha Bot). It is deliberately NOT added to roomLog/store/disk, so a
+  // later report cannot persist the recording either.
+  socket.on('voiceMessage', ({ clientId, dataUrl, mimeType, duration, originalDuration, waveform, effect } = {}) => {
+    const pid = partnerOf.get(socket.id);
+    const botSession = botSessions.get(socket.id);
+    const fail = (text) => socket.emit('voiceError', { clientId: String(clientId || '').slice(0, 80), text });
+    if (!pid && !botSession) { fail('Connect with a stranger first, then send a voice message.'); return; }
+    const now = Date.now();
+    if (now - socket.data.lastVoice < VOICE_RATE_MS) { fail('Please wait a moment before sending another voice message.'); return; }
+
+    const dur = Number(duration);
+    const origDur = Number(originalDuration ?? duration);
+    const fx = String(effect || 'normal').toLowerCase();
+    if (!VOICE_EFFECTS.has(fx)) { fail('That voice effect is not available.'); return; }
+    if (!Number.isFinite(origDur) || origDur < MIN_VOICE_SECONDS || origDur > MAX_VOICE_SECONDS + 0.25 ||
+        !Number.isFinite(dur) || dur < 0.15 || dur > 95) {
+      fail('Voice messages can be up to 60 seconds.'); return;
+    }
+    if (typeof dataUrl !== 'string' || dataUrl.length > MAX_VOICE_DATA_URL) {
+      fail('That voice message is too large.'); return;
+    }
+    const match = /^data:([^;,]+(?:\s*;\s*codecs?=[a-z0-9.,_-]+)?);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUrl);
+    const mime = String(mimeType || (match && match[1]) || '').trim();
+    if (!match || !VOICE_MIME_RE.test(mime) || !VOICE_MIME_RE.test(match[1].trim())) {
+      fail('That audio format is not supported.'); return;
+    }
+    // Reject obviously truncated/non-canonical base64 without decoding/storing it.
+    if (match[2].length % 4 === 1) { fail('That voice message could not be read.'); return; }
+
+    const peaks = Array.isArray(waveform)
+      ? waveform.slice(0, 48).map(v => {
+          const n = Number(v);
+          return Number.isFinite(n) ? Math.max(0.04, Math.min(1, Math.round(n * 1000) / 1000)) : 0.08;
+        })
+      : [];
+    while (peaks.length < 24) peaks.push(0.12 + ((peaks.length * 37) % 40) / 100);
+
+    socket.data.lastVoice = now;
+    const msg = {
+      id: 'v' + (++msgSeq) + '-' + now.toString(36),
+      clientId: String(clientId || '').slice(0, 80),
+      kind: 'voice',
+      mimeType: mime,
+      duration: Math.round(dur * 10) / 10,
+      originalDuration: Math.round(origDur * 10) / 10,
+      waveform: peaks,
+      effect: fx,
+      at: now,
+    };
+    // Sender already has the audio locally; ack without echoing it back.
+    socket.emit('voiceSent', msg);
+    if (botSession) {
+      const seenTimer = setTimeout(() => {
+        if (botSessions.has(socket.id) && socket.connected) socket.emit('seen');
+      }, 350);
+      botSession.timers.push(seenTimer);
+      const lang = botSession.lang || 'en';
+      const fxName = { baby: 'baby', deep: 'deep', robot: 'robot', echo: 'echo', chipmunk: 'chipmunk' }[fx];
+      const ack = lang === 'bn'
+        ? `🎤 তোমার ভয়েস মেসেজটা পেয়েছি${fxName ? ` — ${fxName} effect-টা বেশ মজার হয়েছে!` : '!'} আমি AI, তাই শুনে উত্তর দিতে পারি না, কিন্তু টেক্সটে আড্ডা চলুক।`
+        : lang === 'banglish'
+          ? `🎤 Tomar voice message ta peyechi${fxName ? ` — ${fxName} effect ta besh mojar hoise!` : '!'} Ami AI, tai shune uttor dite pari na, kintu text-e adda choluk.`
+          : `🎤 I got your voice message${fxName ? ` — the ${fxName} effect sounds fun!` : '!'} I’m an AI and can’t listen to it, but let’s keep chatting in text.`;
+      scheduleBotMessage(socket, botSession, ack, 1100);
+      return;
+    }
+    io.to(pid).emit('voiceMessage', { ...msg, dataUrl });
+  });
+
+  socket.on('voicePlayed', ({ msgId } = {}) => {
+    const pid = partnerOf.get(socket.id);
+    if (pid) io.to(pid).emit('voicePlayed', { msgId: String(msgId || '').slice(0, 80) });
   });
 
   // ----- quick reactions (Messenger style) -----
